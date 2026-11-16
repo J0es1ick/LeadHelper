@@ -17,9 +17,6 @@ func (s *Service) teamEnabled(ctx context.Context) (domain.State, error) {
 	if st.Settings.Demo {
 		return st, invalid("Состав из Битрикса доступен только в рабочем режиме")
 	}
-	if e = enabled(&st, "team"); e != nil {
-		return st, e
-	}
 	return st, nil
 }
 func (s *Service) SetTeamAuto(ctx context.Context, value bool) (domain.TeamSyncStatus, error) {
@@ -61,7 +58,7 @@ func (s *Service) SyncTeam(ctx context.Context, enableAuto bool) (domain.TeamSyn
 	account := s.bitrix.AccountID()
 	now := time.Now().UTC()
 	e = s.updateCore(ctx, func(current *domain.State) error {
-		if current.Settings.Demo || !current.Settings.Modules["team"] || !current.Settings.Modules["bitrix"] {
+		if current.Settings.Demo || !current.Settings.Modules["bitrix"] {
 			return invalid("Настройки изменились")
 		}
 		current.TeamSync.LastAttemptAt = &now
@@ -75,7 +72,7 @@ func (s *Service) SyncTeam(ctx context.Context, enableAuto bool) (domain.TeamSyn
 	}
 	snapshot, fetchErr := source.FetchTeam(ctx)
 	if fetchErr == nil {
-		if snapshot.AccountID != account || snapshot.ManagerID == "" || len(snapshot.Roots) == 0 {
+		if snapshot.AccountID != account || snapshot.ManagerID == "" || (snapshot.Self == nil && len(snapshot.Roots) == 0) {
 			fetchErr = errors.New("Не удалось подтвердить отдел руководителя; предыдущий состав сохранён")
 		}
 		seen := map[string]bool{}
@@ -92,7 +89,7 @@ func (s *Service) SyncTeam(ctx context.Context, enableAuto bool) (domain.TeamSyn
 	defer cancel()
 	var out domain.TeamSyncStatus
 	e = s.updateCore(saveCtx, func(current *domain.State) error {
-		if current.Settings.Demo || !current.Settings.Modules["team"] || !current.Settings.Modules["bitrix"] {
+		if current.Settings.Demo || !current.Settings.Modules["bitrix"] {
 			return invalid("Настройки изменились во время обновления команды")
 		}
 		if s.bitrix.AccountID() != account {
@@ -104,6 +101,25 @@ func (s *Service) SyncTeam(ctx context.Context, enableAuto bool) (domain.TeamSyn
 			return nil
 		}
 		incoming := map[string]domain.TeamPerson{}
+		if person := snapshot.Self; person != nil {
+			self := domain.Member{ID: account + "-user-" + person.ID, Source: "bitrix", ExternalID: person.ID, AccountID: account, Capacity: 40, Color: "#497968", IsSelf: true}
+			if old := current.Self; old != nil && (old.ID == self.ID || old.Source == "jira") {
+				self.JiraSite, self.JiraUserID, self.JiraLogin, self.JiraName = old.JiraSite, old.JiraUserID, old.JiraLogin, old.JiraName
+				self.Capacity = old.Capacity
+				for i := range current.Tasks {
+					if !current.Tasks[i].Demo && current.Tasks[i].AssigneeID == old.ID {
+						current.Tasks[i].AssigneeID = self.ID
+					}
+				}
+				for i := range current.TeamPlan {
+					if !current.TeamPlan[i].Demo && current.TeamPlan[i].MemberID == old.ID {
+						current.TeamPlan[i].MemberID = self.ID
+					}
+				}
+			}
+			self.Name, self.Email, self.Role, self.Departments, self.IsLead = person.Name, person.Email, person.Role, person.Departments, person.IsLead
+			current.Self = &self
+		}
 		for _, person := range snapshot.Members {
 			if person.ID != snapshot.ManagerID {
 				incoming[person.ID] = person
@@ -123,6 +139,7 @@ func (s *Service) SyncTeam(ctx context.Context, enableAuto bool) (domain.TeamSyn
 			m.Name = person.Name
 			m.Email = person.Email
 			m.Role = person.Role
+			m.IsLead = person.IsLead
 			m.Departments = person.Departments
 			m.Inactive = false
 			found[m.ExternalID] = true
@@ -131,7 +148,7 @@ func (s *Service) SyncTeam(ctx context.Context, enableAuto bool) (domain.TeamSyn
 			if person.ID == snapshot.ManagerID || found[person.ID] {
 				continue
 			}
-			current.Members = append(current.Members, domain.Member{ID: account + "-user-" + person.ID, Source: "bitrix", ExternalID: person.ID, AccountID: account, Name: person.Name, Email: person.Email, Role: person.Role, Departments: person.Departments, Capacity: 32, Color: "#497968"})
+			current.Members = append(current.Members, domain.Member{ID: account + "-user-" + person.ID, Source: "bitrix", ExternalID: person.ID, AccountID: account, Name: person.Name, Email: person.Email, Role: person.Role, Departments: person.Departments, IsLead: person.IsLead, Capacity: 40, Color: "#497968"})
 		}
 		completed := time.Now().UTC()
 		current.TeamSync.AccountID = account

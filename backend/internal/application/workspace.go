@@ -46,6 +46,20 @@ func (s *Service) Configure(ctx context.Context, id string, c domain.Integration
 	if e := s.config.Configure(ctx, id, c); e != nil {
 		return invalid(e.Error())
 	}
+	if id == "bitrix" && s.bitrix != nil {
+		account := s.bitrix.AccountID()
+		return s.updateCore(ctx, func(st *domain.State) error {
+			if st.Self != nil && st.Self.Source == "bitrix" && st.Self.AccountID != account {
+				st.Self.IsLead = false
+				st.Self.Source = "jira"
+				st.Self.AccountID, st.Self.ExternalID, st.Self.Role = "", "", ""
+				st.Self.Departments = nil
+				st.TeamSync.LastSuccessAt = nil
+				st.TeamSync.AccountID = ""
+			}
+			return nil
+		})
+	}
 	return nil
 }
 func (s *Service) ConnectionConfig(id string) domain.IntegrationConfig {
@@ -274,7 +288,7 @@ func (s *Service) RunWorkspaceWorker(ctx context.Context) {
 				if e != nil {
 					return e
 				}
-				if st.Settings.Demo || !st.Settings.Modules["team"] || !st.Settings.Modules["bitrix"] || !st.TeamSync.Enabled {
+				if st.Settings.Demo || !st.Settings.Modules["bitrix"] || (!st.TeamSync.Enabled && st.Self != nil && st.Self.Source == "bitrix") {
 					return nil
 				}
 				_, e = s.SyncTeam(c, false)

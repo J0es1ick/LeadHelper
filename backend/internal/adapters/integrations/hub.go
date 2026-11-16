@@ -176,6 +176,9 @@ func (p LiveJira) SearchUsers(ctx context.Context, search string) ([]domain.Jira
 func (p LiveJira) User(ctx context.Context, id string) (domain.JiraUser, error) {
 	return p.Hub.jira(p.Hub.config("jira")).User(ctx, id)
 }
+func (p LiveJira) CurrentUser(ctx context.Context) (domain.JiraUser, error) {
+	return p.Hub.jira(p.Hub.config("jira")).CurrentUser(ctx)
+}
 func (p LiveJira) FetchTeamTasks(ctx context.Context, members []domain.Member) ([]domain.Task, error) {
 	return p.Hub.jira(p.Hub.config("jira")).FetchTeamTasks(ctx, members)
 }

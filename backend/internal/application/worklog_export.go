@@ -12,11 +12,12 @@ import (
 )
 
 type worklogExportJob struct {
-	active  bool
-	status  domain.WorklogExportStatus
-	report  domain.WorklogExportReport
-	created time.Time
-	cancel  context.CancelFunc
+	memberIDs []string
+	active    bool
+	status    domain.WorklogExportStatus
+	report    domain.WorklogExportReport
+	created   time.Time
+	cancel    context.CancelFunc
 }
 
 func (s *Service) exportRoster(ctx context.Context, ids []string) (ports.JiraWorklogSource, []domain.Member, []domain.Member, string, error) {
@@ -35,8 +36,8 @@ func (s *Service) exportRoster(ctx context.Context, ids []string) (ports.JiraWor
 		return nil, nil, nil, "", e
 	}
 	all := map[string]domain.Member{}
-	for _, m := range st.Members {
-		if !m.Demo && !m.Inactive {
+	for _, m := range allMembers(st) {
+		if !m.Demo && !m.Inactive && memberVisible(st, m.ID) {
 			all[m.ID] = m
 		}
 	}
@@ -103,7 +104,7 @@ func (s *Service) StartWorklogExport(ctx context.Context, in domain.WorklogExpor
 	}
 	status := domain.WorklogExportStatus{ID: ID("hours-"), State: "running", Chunks: (days + 30) / 31, Employees: len(members), Missing: len(members) - len(mapped)}
 	run, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
-	job := &worklogExportJob{status: status, created: time.Now(), cancel: cancel, active: true}
+	job := &worklogExportJob{status: status, created: time.Now(), cancel: cancel, active: true, memberIDs: append([]string{}, in.MemberIDs...)}
 	s.exportJobs[status.ID] = job
 	s.exportWG.Add(1)
 	go func() {
@@ -213,11 +214,20 @@ func (s *Service) collectWorklogExport(ctx context.Context, in domain.WorklogExp
 	return out, nil
 }
 func (s *Service) WorklogExport(id string) (domain.WorklogExportStatus, domain.WorklogExportReport, error) {
+	st, e := s.taskShell(context.Background())
+	if e != nil {
+		return domain.WorklogExportStatus{}, domain.WorklogExportReport{}, e
+	}
 	s.exportMu.Lock()
 	defer s.exportMu.Unlock()
 	job := s.exportJobs[id]
 	if job == nil || time.Since(job.created) > 30*time.Minute {
 		return domain.WorklogExportStatus{}, domain.WorklogExportReport{}, ErrNotFound
+	}
+	for _, member := range job.memberIDs {
+		if !memberVisible(st, member) {
+			return domain.WorklogExportStatus{}, domain.WorklogExportReport{}, ErrForbidden
+		}
 	}
 	return job.status, job.report, nil // Completed reports are immutable.
 }

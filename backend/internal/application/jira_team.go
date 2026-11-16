@@ -12,11 +12,8 @@ import (
 
 func jiraMembers(st domain.State) []domain.Member {
 	out := []domain.Member{}
-	if st.TeamSync.LastSuccessAt == nil {
-		return out
-	}
-	for _, m := range st.Members {
-		if !m.Demo && !m.Inactive && m.Source == "bitrix" && m.AccountID == st.TeamSync.AccountID {
+	for _, m := range allMembers(st) {
+		if !m.Demo && !m.Inactive && memberVisible(st, m.ID) && (m.IsSelf || (st.TeamSync.LastSuccessAt != nil && m.Source == "bitrix" && m.AccountID == st.TeamSync.AccountID)) {
 			out = append(out, m)
 		}
 	}
@@ -54,7 +51,7 @@ func (s *Service) JiraTeamStatus(ctx context.Context) (domain.JiraTeamStatus, er
 	if e != nil {
 		return out, e
 	}
-	if !p.TeamScoped() {
+	if !p.TeamScoped() && accessFor(st).TeamManage {
 		out.Scope = "jql"
 	}
 	out.Site = p.SiteID()
@@ -78,6 +75,9 @@ func (s *Service) JiraUsers(ctx context.Context, search string) ([]domain.JiraUs
 	return users, nil
 }
 func setJiraLink(st *domain.State, memberID, site string, u domain.JiraUser) error {
+	if st.Self != nil && st.Self.JiraSite == site && st.Self.JiraUserID == u.ID {
+		return invalid("Это ваш аккаунт Jira. Его нельзя назначить другому сотруднику")
+	}
 	found := -1
 	for i, m := range st.Members {
 		if m.Demo || m.Inactive || m.Source != "bitrix" || m.AccountID != st.TeamSync.AccountID {
@@ -102,6 +102,13 @@ func setJiraLink(st *domain.State, memberID, site string, u domain.JiraUser) err
 func (s *Service) LinkJiraMember(ctx context.Context, memberID, userID string) (domain.JiraTeamStatus, error) {
 	s.syncMu.Lock()
 	defer s.syncMu.Unlock()
+	st, err := s.taskShell(ctx)
+	if err != nil {
+		return domain.JiraTeamStatus{}, err
+	}
+	if !accessFor(st).TeamRead || !memberVisible(st, memberID) || memberID == accessFor(st).SelfID {
+		return domain.JiraTeamStatus{}, ErrForbidden
+	}
 	p, e := s.jiraSource(ctx)
 	if e != nil {
 		return domain.JiraTeamStatus{}, e
@@ -127,6 +134,9 @@ func (s *Service) LinkJiraMember(ctx context.Context, memberID, userID string) (
 func (s *Service) MatchJiraTeam(ctx context.Context) (domain.JiraTeamStatus, error) {
 	s.syncMu.Lock()
 	defer s.syncMu.Unlock()
+	if e := s.refreshJiraSelf(ctx); e != nil {
+		return domain.JiraTeamStatus{}, e
+	}
 	p, e := s.jiraSource(ctx)
 	if e != nil {
 		return domain.JiraTeamStatus{}, e

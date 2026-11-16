@@ -3,11 +3,13 @@ package domain
 import "time"
 
 type TeamDepartment struct {
+	HeadID string `json:"headId,omitempty"`
 	ID     string `json:"id"`
 	Name   string `json:"name"`
 	Parent string `json:"parent,omitempty"`
 }
 type TeamPerson struct {
+	IsLead      bool
 	ID          string
 	Email       string
 	Name        string
@@ -15,6 +17,7 @@ type TeamPerson struct {
 	Departments []TeamDepartment
 }
 type TeamSnapshot struct {
+	Self        *TeamPerson
 	AccountID   string
 	ManagerID   string
 	ManagerName string

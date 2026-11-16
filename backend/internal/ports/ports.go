@@ -80,6 +80,11 @@ type TeamTaskSource interface {
 	User(context.Context, string) (domain.JiraUser, error)
 	FetchTeamTasks(context.Context, []domain.Member) ([]domain.Task, error)
 }
+
+type JiraIdentitySource interface {
+	CurrentUser(context.Context) (domain.JiraUser, error)
+	SiteID() string
+}
 type WorkspaceSource interface {
 	Configured() bool
 	AccountID() string

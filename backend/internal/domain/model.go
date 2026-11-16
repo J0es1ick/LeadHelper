@@ -25,6 +25,8 @@ type Task struct {
 	Demo        bool       `json:"demo"`
 }
 type Member struct {
+	IsLead      bool             `json:"isLead,omitempty"`
+	IsSelf      bool             `json:"isSelf,omitempty"`
 	Email       string           `json:"email,omitempty"`
 	JiraUserID  string           `json:"jiraUserId,omitempty"`
 	JiraLogin   string           `json:"jiraLogin,omitempty"`
@@ -92,6 +94,7 @@ type Message struct {
 	Raw           []byte       `json:"-"`
 }
 type Settings struct {
+	Access    AccessSettings  `json:"access"`
 	Name      string          `json:"name"`
 	Workspace string          `json:"workspace"`
 	Email     string          `json:"email"`
@@ -108,6 +111,8 @@ type SyncLog struct {
 	Demo     bool      `json:"demo"`
 }
 type State struct {
+	Self                *Member                   `json:"self,omitempty"`
+	Access              *WorkspaceAccess          `json:"access,omitempty"`
 	Revision            string                    `json:"revision,omitempty"`
 	TaskMetrics         *TaskMetrics              `json:"taskMetrics,omitempty"`
 	TeamPlan            []TeamPlanEntry           `json:"teamPlan,omitempty"`

@@ -69,6 +69,9 @@ func (s *Service) TeamWeek(ctx context.Context, from, to string) (domain.TeamWee
 	cells := map[string]*domain.TeamPlanCell{}
 	cache := map[string]domain.Task{}
 	for _, entry := range entries {
+		if !memberVisible(st, entry.MemberID) {
+			continue
+		}
 		t, ok := cache[entry.TaskID]
 		if !ok {
 			t, e = s.Task(ctx, entry.TaskID)
@@ -118,7 +121,7 @@ func dayRevision(entries []domain.TeamPlanEntry) string {
 	return fmt.Sprintf("%x", hash[:16])
 }
 func planMember(st domain.State, id string) bool {
-	return slices.ContainsFunc(st.Members, func(m domain.Member) bool { return m.ID == id && m.Demo == st.Settings.Demo && !m.Inactive })
+	return memberVisible(st, id) && slices.ContainsFunc(allMembers(st), func(m domain.Member) bool { return m.ID == id && m.Demo == st.Settings.Demo && !m.Inactive })
 }
 func (s *Service) TeamDay(ctx context.Context, member, date string, q domain.TaskQuery) (domain.TeamDayPlan, error) {
 	out := domain.TeamDayPlan{Selected: []domain.PlannedTask{}}
@@ -165,6 +168,9 @@ func (s *Service) SaveTeamDay(ctx context.Context, member, date string, input do
 		return invalid("Некорректная дата или больше 200 задач на день")
 	}
 	return s.updateCore(ctx, func(st *domain.State) error {
+		if !accessFor(*st).TeamManage && member != accessFor(*st).SelfID {
+			return ErrForbidden
+		}
 		if e := enabled(st, "team"); e != nil {
 			return e
 		}

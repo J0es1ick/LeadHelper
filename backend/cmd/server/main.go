@@ -28,7 +28,10 @@ func env(key, fallback string) string {
 }
 func main() {
 	dataFile := env("DATA_FILE", "data/leadhelper.json")
-	repo, e := storage.OpenSQLite(dataFile+".sqlite", dataFile, application.Seed(time.Now()))
+	seed := application.Seed(time.Now())
+	seed.Settings.Access.Role = "auto"
+	seed.Settings.Access.Profession = "auto"
+	repo, e := storage.OpenSQLite(dataFile+".sqlite", dataFile, seed)
 	if e != nil {
 		slog.Error("database open failed", "error", e)
 		os.Exit(1)

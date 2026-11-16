@@ -3,6 +3,9 @@ package domain
 import "time"
 
 type TaskQuery struct {
+	// Set only by the application; never accepted from HTTP input.
+	Restricted                                                 bool
+	AllowedAssignees                                           []string
 	Demo                                                       bool
 	Sources                                                    []string
 	Personal                                                   string

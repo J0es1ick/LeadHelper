@@ -60,6 +60,9 @@ func ID(prefix string) string {
 	return prefix + hex.EncodeToString(b)
 }
 func enabled(st *domain.State, module string) error {
+	if module == "projects" && !accessFor(*st).Projects {
+		return ErrForbidden
+	}
 	if !st.Settings.Modules[module] {
 		return ErrDisabled
 	}
@@ -102,7 +105,7 @@ func (s *Service) visibleState(ctx context.Context, st domain.State) (domain.Sta
 		}
 	}
 	st.Tasks = slices.DeleteFunc(st.Tasks, func(t domain.Task) bool {
-		return t.Source == "bitrix" || t.Demo != demo || !st.Settings.Modules[taskModule(t)] || (t.Source != "local" && !st.Settings.Modules[t.Source])
+		return !taskVisible(st, t)
 	})
 	st.Notes = slices.DeleteFunc(st.Notes, func(n domain.Note) bool { return n.Demo != demo || !st.Settings.Modules["notes"] })
 	st.Messages = slices.DeleteFunc(st.Messages, func(m domain.Message) bool { return m.Demo != demo || !st.Settings.Modules["mail"] })
@@ -139,9 +142,26 @@ func (s *Service) visibleState(ctx context.Context, st domain.State) (domain.Sta
 	if st.SyncLogs == nil {
 		st.SyncLogs = []domain.SyncLog{}
 	}
+	a := accessFor(st)
+	st.Access = &a
+	st.Members = slices.DeleteFunc(st.Members, func(m domain.Member) bool {
+		return !memberVisible(st, m.ID) || (st.Self != nil && st.Self.Demo == demo && m.ID == st.Self.ID)
+	})
+	if st.Self != nil && st.Self.Demo == demo {
+		st.Members = append(st.Members, *st.Self)
+	} else {
+		st.Self = nil
+	}
+	st.TeamPlan = slices.DeleteFunc(st.TeamPlan, func(p domain.TeamPlanEntry) bool { return !memberVisible(st, p.MemberID) })
+	if !a.TeamRead {
+		st.TeamSync = domain.TeamSyncStatus{}
+	}
 	return st, nil
 }
 func (s *Service) Settings(ctx context.Context, v domain.Settings) error {
+	if e := validateAccess(v.Access); e != nil {
+		return e
+	}
 	if strings.TrimSpace(v.Name) == "" || strings.TrimSpace(v.Workspace) == "" {
 		return invalid("Укажите имя и название пространства")
 	}
@@ -182,13 +202,21 @@ func validateTask(t domain.Task) error {
 }
 func (s *Service) SaveTask(ctx context.Context, id string, t domain.Task) (domain.Task, error) {
 	err := s.updateCore(ctx, func(st *domain.State) error {
+		if !accessFor(*st).TeamManage && !t.Personal {
+			if t.AssigneeID == "" {
+				t.AssigneeID = accessFor(*st).SelfID
+			}
+			if t.AssigneeID == "" || t.AssigneeID != accessFor(*st).SelfID {
+				return ErrForbidden
+			}
+		}
 		if e := enabled(st, taskModule(t)); e != nil {
 			return e
 		}
 		if e := validateTask(t); e != nil {
 			return e
 		}
-		if t.AssigneeID != "" && !slices.ContainsFunc(st.Members, func(m domain.Member) bool { return m.ID == t.AssigneeID && m.Demo == st.Settings.Demo }) {
+		if t.AssigneeID != "" && !slices.ContainsFunc(allMembers(*st), func(m domain.Member) bool { return m.ID == t.AssigneeID && m.Demo == st.Settings.Demo }) {
 			return invalid("Исполнитель не найден")
 		}
 		if slices.ContainsFunc(st.Members, func(m domain.Member) bool { return m.ID == t.AssigneeID && m.Demo == st.Settings.Demo && m.Inactive }) && !slices.ContainsFunc(st.Tasks, func(old domain.Task) bool {
@@ -216,6 +244,9 @@ func (s *Service) SaveTask(ctx context.Context, id string, t domain.Task) (domai
 		}
 		for i, old := range st.Tasks {
 			if old.ID == id && old.Demo == st.Settings.Demo {
+				if !taskWritable(*st, old) {
+					return ErrForbidden
+				}
 				if e := enabled(st, taskModule(old)); e != nil {
 					return e
 				}
@@ -251,6 +282,9 @@ func (s *Service) Delete(ctx context.Context, kind, id string) error {
 		case "tasks":
 			for i, t := range st.Tasks {
 				if t.ID == id && t.Demo == st.Settings.Demo {
+					if !taskWritable(*st, t) {
+						return ErrForbidden
+					}
 					if e := enabled(st, taskModule(t)); e != nil {
 						return e
 					}
@@ -305,6 +339,9 @@ func (s *Service) SaveNote(ctx context.Context, id string, n domain.Note) (domai
 }
 func (s *Service) SaveMember(ctx context.Context, id string, m domain.Member) (domain.Member, error) {
 	err := s.updateCore(ctx, func(st *domain.State) error {
+		if !accessFor(*st).TeamManage {
+			return ErrForbidden
+		}
 		if e := enabled(st, "team"); e != nil {
 			return e
 		}
@@ -329,6 +366,8 @@ func (s *Service) SaveMember(ctx context.Context, id string, m domain.Member) (d
 				m.ID = id
 				m.Color = old.Color
 				m.Source = old.Source
+				m.IsLead = old.IsLead
+				m.IsSelf = old.IsSelf
 				m.ExternalID = old.ExternalID
 				m.AccountID = old.AccountID
 				m.Inactive = old.Inactive
@@ -393,6 +432,15 @@ func (s *Service) Sync(ctx context.Context, provider string) (domain.SyncLog, er
 	if provider != "mail" && provider != "jira" && provider != "bitrix" {
 		return domain.SyncLog{}, invalid("Неизвестная интеграция")
 	}
+	if provider == "jira" && !st.Settings.Demo {
+		if e = s.refreshJiraSelf(ctx); e != nil {
+			return domain.SyncLog{}, e
+		}
+		st, e = s.viewCore(ctx)
+		if e != nil {
+			return domain.SyncLog{}, e
+		}
+	}
 	l := domain.SyncLog{ID: ID("sync-"), Provider: provider, At: time.Now().UTC(), Demo: st.Settings.Demo, Success: true}
 	var tasks []domain.Task
 	var teamRoster []domain.Member
@@ -411,7 +459,7 @@ func (s *Service) Sync(ctx context.Context, provider string) (domain.SyncLog, er
 		p := s.sources[provider]
 		if p == nil || !p.Configured() {
 			e = invalid("Интеграция не настроена. Добавьте параметры в .env и перезапустите сервер")
-		} else if scoped, ok := p.(ports.TeamTaskSource); ok && scoped.TeamScoped() {
+		} else if scoped, ok := p.(ports.TeamTaskSource); ok && (scoped.TeamScoped() || !accessFor(st).TeamManage) {
 			teamRoster, e = s.resolveJiraTeam(ctx, scoped)
 			if e == nil {
 				teamFingerprint = jiraMembersFingerprint(teamRoster)

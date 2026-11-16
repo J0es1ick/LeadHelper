@@ -75,9 +75,28 @@ func (s *Service) JiraAssignable(ctx context.Context, project, search string) ([
 	if e != nil {
 		return nil, e
 	}
+	st, e := s.taskShell(ctx)
+	if e != nil {
+		return nil, e
+	}
+	if !accessFor(st).TeamManage {
+		if st.Self == nil || st.Self.JiraSite != p.SiteID() {
+			return []domain.JiraUser{}, nil
+		}
+		search = st.Self.JiraLogin
+	}
 	v, e := p.AssignableUsers(ctx, project, search)
 	if e != nil {
 		return nil, invalid(e.Error())
+	}
+	if !accessFor(st).TeamManage {
+		own := []domain.JiraUser{}
+		for _, u := range v {
+			if u.ID == st.Self.JiraUserID {
+				own = append(own, u)
+			}
+		}
+		return own, nil
 	}
 	return v, nil
 }
@@ -115,6 +134,36 @@ func (s *Service) CreateJiraIssue(ctx context.Context, in domain.JiraCreateInput
 		return out, invalid("Хранилище операций Jira недоступно")
 	}
 	site := p.SiteID()
+	accessState, e := s.taskShell(ctx)
+	if e != nil {
+		return out, e
+	}
+	if !accessFor(accessState).TeamManage {
+		self := accessState.Self
+		if self == nil || self.JiraSite != site || self.JiraUserID == "" {
+			return out, invalid("Обновите профиль Jira перед созданием задачи")
+		}
+		a, ok := in.Fields["assignee"].(map[string]any)
+		if !ok {
+			return out, invalid("В режиме исполнителя выберите себя исполнителем задачи")
+		}
+		matched := false
+		for key, value := range a {
+			expected := self.JiraUserID
+			if key == "name" {
+				expected = self.JiraLogin
+			} else if key != "key" && key != "accountId" {
+				return out, ErrForbidden
+			}
+			if value != expected {
+				return out, ErrForbidden
+			}
+			matched = true
+		}
+		if !matched {
+			return out, ErrForbidden
+		}
+	}
 	raw, _ := json.Marshal(in)
 	hash := fmt.Sprintf("%x", sha256.Sum256(raw))
 	record, e := repo.JiraWrite(ctx, site, in.RequestID)
@@ -152,7 +201,7 @@ func (s *Service) CreateJiraIssue(ctx context.Context, in domain.JiraCreateInput
 		a, _ := in.Fields["assignee"].(map[string]any)
 		remoteAssignee := out.Task.AssigneeID
 		out.Task.AssigneeID = ""
-		for _, m := range st.Members {
+		for _, m := range allMembers(st) {
 			if m.JiraSite == site && !m.Demo && ((remoteAssignee != "" && (remoteAssignee == m.ID || remoteAssignee == "jira-"+m.JiraUserID || remoteAssignee == "jira-"+m.JiraLogin)) || (remoteAssignee == "" && (m.JiraUserID != "" && m.JiraUserID == a["accountId"] || m.JiraLogin != "" && m.JiraLogin == a["name"] || m.JiraUserID != "" && m.JiraUserID == a["key"]))) {
 				out.Task.AssigneeID = m.ID
 				break
@@ -207,8 +256,8 @@ func (s *Service) worklogContext(ctx context.Context) (ports.JiraWorklogSource, 
 	}
 	members := []domain.Member{}
 	missing := 0
-	for _, m := range st.Members {
-		if m.Demo || m.Inactive {
+	for _, m := range allMembers(st) {
+		if m.Demo || m.Inactive || !memberVisible(st, m.ID) {
 			continue
 		}
 		if m.JiraSite == p.SiteID() && m.JiraUserID != "" && m.JiraLogin != "" {
@@ -273,6 +322,17 @@ func (s *Service) SyncJiraWorklogs(ctx context.Context, from, to string, force b
 	if e != nil {
 		return cached, invalid(e.Error() + ". Предыдущие списания сохранены")
 	}
+	allowed := map[string]bool{}
+	for _, m := range members {
+		allowed[m.ID] = true
+	}
+	filtered := rows[:0]
+	for _, row := range rows {
+		if allowed[row.MemberID] {
+			filtered = append(filtered, row)
+		}
+	}
+	rows = filtered
 	_, _, _, current, _, e := s.worklogContext(ctx)
 	if e != nil || current != scope {
 		return cached, invalid("Состав команды или подключение изменились. Обновите списания")
@@ -286,9 +346,18 @@ func (s *Service) JiraWorklogDay(ctx context.Context, member, date string, page,
 	if e := worklogDates(date, date); e != nil {
 		return domain.WorklogPage{}, e
 	}
-	_, repo, _, scope, _, e := s.worklogContext(ctx)
+	_, repo, members, scope, _, e := s.worklogContext(ctx)
 	if e != nil {
 		return domain.WorklogPage{}, e
+	}
+	allowed := false
+	for _, m := range members {
+		if m.ID == member {
+			allowed = true
+		}
+	}
+	if !allowed {
+		return domain.WorklogPage{}, ErrForbidden
 	}
 	return repo.WorklogDay(ctx, scope, member, date, max(1, page), min(50, max(1, limit)))
 }

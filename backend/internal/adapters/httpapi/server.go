@@ -34,6 +34,7 @@ func New(s *application.Service, static string) http.Handler {
 		send(w, 200, map[string]string{"status": "ok", "version": "0.2.14", "frontendBuild": frontendBuild(static)})
 	})
 	mux.HandleFunc("GET /api/state", func(w http.ResponseWriter, r *http.Request) { v, e := s.WorkspaceState(r.Context()); respond(w, v, e) })
+	mux.HandleFunc("POST /api/profile/refresh", func(w http.ResponseWriter, r *http.Request) { v, e := s.RefreshProfile(r.Context()); respond(w, v, e) })
 	a.taskRoutes(mux)
 	a.jiraFeatureRoutes(mux)
 	a.worklogExportRoutes(mux)
@@ -229,7 +230,7 @@ func respond(w http.ResponseWriter, v any, e error) {
 	} else if errors.Is(e, application.ErrNotFound) {
 		code = 404
 		message = e.Error()
-	} else if errors.Is(e, application.ErrDisabled) {
+	} else if errors.Is(e, application.ErrDisabled) || errors.Is(e, application.ErrForbidden) {
 		code = 403
 		message = e.Error()
 	} else if errors.Is(e, application.ErrConflict) || errors.Is(e, application.ErrJiraUncertain) {

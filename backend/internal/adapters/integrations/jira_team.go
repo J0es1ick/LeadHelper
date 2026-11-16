@@ -94,6 +94,18 @@ func (j *Jira) User(ctx context.Context, id string) (domain.JiraUser, error) {
 	return u, nil
 }
 
+func (j *Jira) CurrentUser(ctx context.Context) (domain.JiraUser, error) {
+	var row jiraUserRecord
+	if e := j.userRequest(ctx, "myself", url.Values{}, &row); e != nil {
+		return domain.JiraUser{}, e
+	}
+	u, ok := j.userRecord(row)
+	if !ok {
+		return u, fmt.Errorf("Текущий пользователь Jira недоступен или неактивен")
+	}
+	return u, nil
+}
+
 var orderBy = regexp.MustCompile(`(?i)^order\s+by\b`)
 
 // Only a top-level ORDER BY outside quoted strings is separated from the filter.
@@ -160,7 +172,7 @@ func (j *Jira) FetchTeamTasks(ctx context.Context, members []domain.Member) ([]d
 	ids := []string{}
 	owners := map[string]string{}
 	for _, m := range members {
-		if m.Inactive || m.Demo || m.Source != "bitrix" || m.JiraSite != j.SiteID() || m.JiraUserID == "" || m.JiraLogin == "" {
+		if m.Inactive || m.Demo || (m.Source != "bitrix" && !m.IsSelf) || m.JiraSite != j.SiteID() || m.JiraUserID == "" || m.JiraLogin == "" {
 			return nil, fmt.Errorf("Сначала сопоставьте всех действующих сотрудников с Jira")
 		}
 		for _, alias := range []string{m.JiraUserID, m.JiraLogin} {

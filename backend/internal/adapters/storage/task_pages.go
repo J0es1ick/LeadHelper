@@ -77,6 +77,16 @@ func (r *SQLiteRepository) ViewShell(ctx context.Context) (domain.State, error) 
 func taskWhere(q domain.TaskQuery) (string, []any) {
 	where := "demo=?"
 	args := []any{q.Demo}
+	if q.Restricted {
+		if len(q.AllowedAssignees) == 0 {
+			where += " AND personal=1"
+		} else {
+			where += " AND (personal=1 OR assignee IN (" + strings.TrimRight(strings.Repeat("?,", len(q.AllowedAssignees)), ",") + "))"
+			for _, id := range q.AllowedAssignees {
+				args = append(args, id)
+			}
+		}
+	}
 	if len(q.Sources) == 0 {
 		where += " AND 0=1"
 	} else {

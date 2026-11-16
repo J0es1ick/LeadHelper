@@ -44,7 +44,7 @@ func managedDepartments(items []domain.RemoteItem, manager string) ([]domain.Tea
 			parent = p.Parent
 		}
 		if !nested {
-			roots = append(roots, domain.TeamDepartment{ID: d.ID, Name: d.Title, Parent: d.Parent})
+			roots = append(roots, domain.TeamDepartment{ID: d.ID, Name: d.Title, Parent: d.Parent, HeadID: d.HeadID})
 		}
 	}
 	included := map[string]bool{}
@@ -63,7 +63,7 @@ func managedDepartments(items []domain.RemoteItem, manager string) ([]domain.Tea
 	departments := []domain.TeamDepartment{}
 	for _, d := range items {
 		if included[d.ID] {
-			departments = append(departments, domain.TeamDepartment{ID: d.ID, Name: d.Title, Parent: d.Parent})
+			departments = append(departments, domain.TeamDepartment{ID: d.ID, Name: d.Title, Parent: d.Parent, HeadID: d.HeadID})
 		}
 	}
 	return roots, departments, nil
@@ -79,13 +79,63 @@ func (b *Bitrix) FetchTeam(ctx context.Context) (domain.TeamSnapshot, error) {
 	if out.ManagerID == "" {
 		return out, errors.New("Битрикс24 не вернул пользователя подключения")
 	}
+	var ownRows []map[string]any
+	if _, e = b.call(ctx, "user.get", map[string]any{"FILTER": map[string]any{"ID": out.ManagerID}}, &ownRows); e != nil {
+		return out, e
+	}
+	for _, row := range ownRows {
+		if str(row["ID"]) == out.ManagerID {
+			profile = row
+			break
+		}
+	}
 	structure, e := b.departments(ctx)
 	if e != nil {
 		return out, e
 	}
-	out.Roots, out.Departments, e = managedDepartments(structure.Items, out.ManagerID)
+	isLead := false
+	for _, d := range structure.Items {
+		if d.HeadID == out.ManagerID {
+			isLead = true
+		}
+	}
+	scope := append([]domain.RemoteItem{}, structure.Items...)
+	if !isLead {
+		ownDepartments := map[string]bool{}
+		for _, id := range bitrixIDs(profile["UF_DEPARTMENT"]) {
+			ownDepartments[id] = true
+		}
+		for i := range scope {
+			scope[i].HeadID = ""
+			if ownDepartments[scope[i].ID] {
+				scope[i].HeadID = out.ManagerID
+			}
+		}
+	}
+	out.Self = &domain.TeamPerson{ID: out.ManagerID, Name: userName(profile), Email: str(profile["EMAIL"]), Role: str(profile["WORK_POSITION"]), IsLead: isLead}
+	out.Roots, out.Departments, e = managedDepartments(scope, out.ManagerID)
 	if e != nil {
+		if !isLead && len(bitrixIDs(profile["UF_DEPARTMENT"])) == 0 {
+			return out, nil
+		}
 		return out, e
+	}
+	heads := map[string]string{}
+	for _, d := range structure.Items {
+		heads[d.ID] = d.HeadID
+	}
+	for i := range out.Roots {
+		out.Roots[i].HeadID = heads[out.Roots[i].ID]
+	}
+	for i := range out.Departments {
+		out.Departments[i].HeadID = heads[out.Departments[i].ID]
+	}
+	for _, id := range bitrixIDs(profile["UF_DEPARTMENT"]) {
+		for _, d := range out.Departments {
+			if d.ID == id {
+				out.Self.Departments = append(out.Self.Departments, d)
+			}
+		}
 	}
 	ids := []string{}
 	departments := map[string]domain.TeamDepartment{}
@@ -134,7 +184,13 @@ func (b *Bitrix) FetchTeam(ctx context.Context) (domain.TeamSnapshot, error) {
 			if name == "" {
 				name = "Сотрудник " + id
 			}
-			out.Members = append(out.Members, domain.TeamPerson{ID: id, Email: str(row["EMAIL"]), Name: name, Role: str(row["WORK_POSITION"]), Departments: linked})
+			lead := false
+			for _, head := range heads {
+				if head == id {
+					lead = true
+				}
+			}
+			out.Members = append(out.Members, domain.TeamPerson{ID: id, Email: str(row["EMAIL"]), Name: name, Role: str(row["WORK_POSITION"]), Departments: linked, IsLead: lead})
 		}
 		if next == "" {
 			sort.SliceStable(out.Members, func(i, j int) bool { return out.Members[i].Name < out.Members[j].Name })

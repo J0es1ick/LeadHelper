@@ -22,7 +22,7 @@ func (s *Service) taskShell(ctx context.Context) (domain.State, error) {
 	return s.viewCore(ctx)
 }
 func taskVisible(st domain.State, t domain.Task) bool {
-	return t.Demo == st.Settings.Demo && t.Source != "bitrix" && st.Settings.Modules[taskModule(t)] && (t.Source == "local" || st.Settings.Modules[t.Source])
+	return t.Demo == st.Settings.Demo && t.Source != "bitrix" && st.Settings.Modules[taskModule(t)] && (t.Source == "local" || st.Settings.Modules[t.Source]) && taskAccess(st, t)
 }
 func taskSummary(t domain.Task) domain.Task { t.Description = ""; return t }
 func normalizeTaskQuery(st domain.State, q domain.TaskQuery) (domain.TaskQuery, error) {
@@ -56,9 +56,12 @@ func normalizeTaskQuery(st domain.State, q domain.TaskQuery) (domain.TaskQuery, 
 	if st.Settings.Modules["jira"] {
 		q.Sources = append(q.Sources, "jira")
 	}
-	return q, nil
+	return restrictTaskQuery(st, q), nil
 }
 func matchesTask(t domain.Task, q domain.TaskQuery) bool {
+	if q.Restricted && !t.Personal && !slices.Contains(q.AllowedAssignees, t.AssigneeID) {
+		return false
+	}
 	if t.Demo != q.Demo || !slices.Contains(q.Sources, t.Source) || q.Personal != "all" && t.Personal != (q.Personal == "true") {
 		return false
 	}
@@ -151,6 +154,9 @@ func (s *Service) TaskStatus(ctx context.Context, id, status string) error {
 			if t.ID != id || !taskVisible(*st, *t) {
 				continue
 			}
+			if !taskWritable(*st, *t) {
+				return ErrForbidden
+			}
 			t.Status = status
 			t.UpdatedAt = time.Now().UTC()
 			if status == "done" {
@@ -193,6 +199,7 @@ func (s *Service) WorkspaceState(ctx context.Context) (domain.State, error) {
 	}
 	today, from, to := moscowWeek()
 	q := domain.TaskQuery{Demo: st.Settings.Demo, Personal: "all", Assignee: "all", Sources: []string{"local"}}
+	q = restrictTaskQuery(st, q)
 	if st.Settings.Modules["jira"] {
 		q.Sources = append(q.Sources, "jira")
 	}

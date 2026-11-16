@@ -51,6 +51,8 @@ export interface TeamSyncStatus {
   error?: string;
 }
 export interface Member {
+  isLead?: boolean;
+  isSelf?: boolean;
   email?: string;
   jiraUserId?: string;
   jiraLogin?: string;
@@ -120,7 +122,22 @@ export interface MailSyncStatus {
   imported: number;
   error?: string;
 }
+export interface WorkspaceAccess {
+  role: "lead" | "contributor";
+  profession: string;
+  source: "auto" | "bitrix" | "manual" | "legacy";
+  selfId: string;
+  teamRead: boolean;
+  teamManage: boolean;
+  projects: boolean;
+  excludeLeads: boolean;
+}
 export interface Settings {
+  access?: {
+    role: "auto" | "lead" | "contributor" | "";
+    profession: string;
+    teamAnalysis: boolean;
+  };
   name: string;
   workspace: string;
   email: string;
@@ -137,6 +154,8 @@ export interface SyncLog {
   demo: boolean;
 }
 export interface State {
+  self?: Member;
+  access?: WorkspaceAccess;
   revision?: string;
   taskMetrics?: TaskMetrics;
   teamSync?: TeamSyncStatus;

@@ -19,6 +19,9 @@ func (s *Service) projectContext(ctx context.Context) (ports.ProjectRepository, 
 	if e = enabled(&st, "projects"); e != nil {
 		return nil, false, e
 	}
+	if !accessFor(st).Projects {
+		return nil, false, ErrForbidden
+	}
 	r, ok := s.repo.(ports.ProjectRepository)
 	if !ok {
 		return nil, false, invalid("Хранилище проектов недоступно")
