@@ -4,6 +4,9 @@ import "time"
 
 // Remote collections are paged and fetched on demand, never added to /state.
 type RemoteItem struct {
+	Forwarded     bool               `json:"forwarded,omitempty"`
+	ForwardAuthor string             `json:"forwardAuthor,omitempty"`
+	ReplyTo       *MessageReference  `json:"replyTo,omitempty"`
 	AvatarURL     string             `json:"avatarUrl,omitempty"`
 	HeadAvatarURL string             `json:"headAvatarUrl,omitempty"`
 	System        bool               `json:"system,omitempty"`

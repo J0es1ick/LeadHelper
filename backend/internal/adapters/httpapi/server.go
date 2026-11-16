@@ -31,7 +31,7 @@ func New(s *application.Service, static string) http.Handler {
 	a := &API{s: s, static: static, remoteFiles: &remoteFileCache{files: map[string]remoteFile{}, slots: make(chan struct{}, 2)}}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/health", func(w http.ResponseWriter, r *http.Request) {
-		send(w, 200, map[string]string{"status": "ok", "version": "0.2.14", "frontendBuild": frontendBuild(static)})
+		send(w, 200, map[string]string{"status": "ok", "version": "0.2.14", "frontendBuild": frontendBuild(static), "chatReplies": "1", "chatForwards": "1"})
 	})
 	mux.HandleFunc("GET /api/state", func(w http.ResponseWriter, r *http.Request) { v, e := s.WorkspaceState(r.Context()); respond(w, v, e) })
 	mux.HandleFunc("POST /api/profile/refresh", func(w http.ResponseWriter, r *http.Request) { v, e := s.RefreshProfile(r.Context()); respond(w, v, e) })
@@ -91,13 +91,19 @@ func New(s *application.Service, static string) http.Handler {
 		respond(w, v, e)
 	})
 	mux.HandleFunc("POST /api/bitrix/chats/{id}/messages", func(w http.ResponseWriter, r *http.Request) {
-		var v struct {
-			Text string `json:"text"`
-		}
+		var v domain.ChatMessage
 		if !decode(w, r, &v) {
 			return
 		}
-		respond(w, map[string]bool{"ok": true}, s.SendChat(r.Context(), r.PathValue("id"), v.Text))
+		respond(w, map[string]bool{"ok": true}, s.SendChatMessage(r.Context(), r.PathValue("id"), v))
+	})
+	mux.HandleFunc("POST /api/bitrix/chats/{id}/forward", func(w http.ResponseWriter, r *http.Request) {
+		var v domain.ChatForward
+		if !decode(w, r, &v) {
+			return
+		}
+		result, e := s.ForwardChatMessages(r.Context(), r.PathValue("id"), v)
+		respond(w, result, e)
 	})
 	mux.HandleFunc("PATCH /api/notifications/{id}", func(w http.ResponseWriter, r *http.Request) {
 		respond(w, map[string]bool{"ok": true}, s.ReadNotifications(r.Context(), r.PathValue("id")))

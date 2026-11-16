@@ -96,6 +96,12 @@ type WorkspaceSource interface {
 type WorkspaceFileSender interface {
 	SendChatFile(context.Context, string, domain.ChatUpload) (domain.ChatUploadResult, error)
 }
+type WorkspaceMessageSender interface {
+	SendChatMessage(context.Context, string, domain.ChatMessage) error
+}
+type WorkspaceMessageForwarder interface {
+	ForwardChatMessages(context.Context, string, domain.ChatForward) (domain.ChatForwardResult, error)
+}
 type TeamSource interface {
 	FetchTeam(context.Context) (domain.TeamSnapshot, error)
 }

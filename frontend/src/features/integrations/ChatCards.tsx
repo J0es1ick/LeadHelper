@@ -67,12 +67,14 @@ export function ChatCards({
     </div>
   );
 }
-function MessagePreview({
+export function MessagePreview({
   reference,
   close,
+  reply = false,
 }: {
   reference: NonNullable<RemoteItem["references"]>[number];
   close: () => void;
+  reply?: boolean;
 }) {
   const [item, setItem] = useState<RemoteItem | null>(null),
     [loading, setLoading] = useState(true),
@@ -108,7 +110,11 @@ function MessagePreview({
     return () => abort.abort();
   }, [reference.dialogId, reference.messageId]);
   return (
-    <Modal title="Вложение Битрикс24" onClose={close} wide>
+    <Modal
+      title={reply ? "Исходное сообщение" : "Вложение Битрикс24"}
+      onClose={close}
+      wide
+    >
       <div className="bx-message-preview">
         {loading ? (
           <p role="status">Загружаем сообщение…</p>
@@ -123,7 +129,7 @@ function MessagePreview({
             <BitrixText text={item.text} />
             <ChatCards item={item} references={false} />
             <ChatAttachments files={item.attachments} />
-            {!item.cards?.length && !item.attachments?.length && (
+            {!reply && !item.cards?.length && !item.attachments?.length && (
               <p className="muted">
                 Дополнительные материалы звонка можно открыть в Битриксе.
               </p>

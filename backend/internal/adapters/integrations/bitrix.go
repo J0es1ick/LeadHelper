@@ -134,6 +134,10 @@ func (b *Bitrix) Browse(ctx context.Context, q domain.RemoteQuery) (domain.Remot
 	var rows []map[string]any
 	method := ""
 	switch q.Kind {
+	case "chat-targets":
+		return b.chatTargets(ctx, q)
+	case "chat-receipts":
+		return b.chatReceipts(ctx, q.ID)
 	case "chats":
 		args["LIMIT"] = 50
 		args["PARSE_TEXT"] = "N"
@@ -228,6 +232,11 @@ func (b *Bitrix) Browse(ctx context.Context, q domain.RemoteQuery) (domain.Remot
 			}
 			files := b.messageFiles(m, res.Files)
 			out.Items = append(out.Items, domain.RemoteItem{ID: str(m["id"]), Title: author, AvatarURL: avatars[str(m["author_id"])], System: author == "Системное сообщение", Text: messageFileText(str(m["text"]), files), Date: providerTime(str(m["date"])), Kind: "message", Own: str(m["author_id"]) == b.userID(), Attachments: files, Cards: b.messageCards(m), References: b.messageReferences(str(m["text"]))})
+			out.Items[len(out.Items)-1].ReplyTo = b.messageReply(m, q.ID)
+			if forward := obj(m["forward"]); bitrixFileID.MatchString(str(forward["id"])) {
+				out.Items[len(out.Items)-1].Forwarded = true
+				out.Items[len(out.Items)-1].ForwardAuthor = names[str(forward["userId"])]
+			}
 		}
 		sort.Slice(out.Items, func(i, j int) bool { return out.Items[i].Date.After(out.Items[j].Date) })
 		// Bitrix may exceed LIMIT to include unread messages. Keep response bounded.
@@ -316,12 +325,7 @@ func safeRemoteURL(base, raw string) string {
 	return u.String()
 }
 func (b *Bitrix) SendChat(ctx context.Context, id, body string) error {
-	if !remoteID.MatchString(id) || strings.TrimSpace(body) == "" || len(body) > 10000 {
-		return errors.New("Укажите диалог и текст до 10 000 символов")
-	}
-	var result any
-	_, e := b.call(ctx, "im.message.add", map[string]any{"DIALOG_ID": id, "MESSAGE": body}, &result)
-	return e
+	return b.SendChatMessage(ctx, id, domain.ChatMessage{Text: body})
 }
 
 func bitrixDate(raw, zone string) (time.Time, error) {

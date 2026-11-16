@@ -13,11 +13,14 @@ import {
   ChevronLeft,
   ChevronRight,
   Folder,
+  Forward,
+  ListChecks,
   MessageCircle,
   Network,
   Newspaper,
   Paperclip,
   RefreshCw,
+  Reply,
   Search,
   Send,
   Users,
@@ -27,6 +30,7 @@ import { useData } from "../../app/store";
 import { api, endpoint } from "../../shared/api";
 import { poll, unchanged } from "../../shared/live";
 import { Avatar, Empty } from "../../shared/ui";
+import { AnimatedTabs } from "../../shared/AnimatedTabs";
 import { BitrixText } from "./BitrixText";
 import type { RemoteItem, RemotePage } from "../../shared/types";
 import { dayKey, dayLabel } from "../mail/dates";
@@ -40,6 +44,9 @@ import "./bitrix.css";
 import { ChatAttachments } from "./ChatAttachments";
 import { DialogCache, bitrixPage } from "./bitrix-cache";
 import { ChatCards } from "./ChatCards";
+import { ChatReply, replyDraft, type ReplyDraft } from "./ChatReply";
+import { ChatForward } from "./ChatForward";
+import { ChatMessageStatus, useChatReceipts } from "./ChatMessageStatus";
 import { ChatFileDrafts } from "./ChatFileDrafts";
 import {
   addChatFiles,
@@ -207,6 +214,8 @@ export function BitrixWorkspace({
   const [chat, setChat] = useState<RemoteItem | null>(null);
   const [department, setDepartment] = useState("");
   const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const [replies, setReplies] = useState<Record<string, ReplyDraft | null>>({});
+  const [sending, setSending] = useState<Record<string, boolean>>({});
   const [fileDrafts, setFileDrafts] = useState<Record<string, ChatFileDraft[]>>(
     {},
   );
@@ -242,7 +251,11 @@ export function BitrixWorkspace({
           Обновить
         </button>
       </div>
-      <nav className="bx-tabs" aria-label="Разделы Битрикса">
+      <AnimatedTabs
+        className="bx-tabs"
+        label="Разделы Битрикса"
+        activeKey={kind}
+      >
         {tabs.map(([id, title, Icon]) => (
           <button
             key={id}
@@ -254,7 +267,7 @@ export function BitrixWorkspace({
             {title}
           </button>
         ))}
-      </nav>
+      </AnimatedTabs>
       {state.settings.demo ? (
         <Empty
           title="Рабочие данные в деморежиме скрыты"
@@ -269,6 +282,14 @@ export function BitrixWorkspace({
               selected={chat}
               select={setChat}
               drafts={drafts}
+              replies={replies}
+              setReply={(id, reply) =>
+                setReplies((v) => ({ ...v, [id]: reply }))
+              }
+              sending={sending}
+              setSending={(id, busy) =>
+                setSending((v) => ({ ...v, [id]: busy }))
+              }
               fileDrafts={fileDrafts}
               setFiles={(key, update) =>
                 setFileDrafts((v) => ({ ...v, [key]: update(v[key] || []) }))
@@ -303,6 +324,10 @@ function Chats({
   selected,
   select,
   drafts,
+  replies,
+  setReply,
+  sending,
+  setSending,
   fileDrafts,
   setFiles,
   setDraft,
@@ -314,6 +339,10 @@ function Chats({
   selected: RemoteItem | null;
   select: (v: RemoteItem | null) => void;
   drafts: Record<string, string>;
+  replies: Record<string, ReplyDraft | null>;
+  setReply: (id: string, reply: ReplyDraft | null) => void;
+  sending: Record<string, boolean>;
+  setSending: (id: string, busy: boolean) => void;
   fileDrafts: Record<string, ChatFileDraft[]>;
   setFiles: (key: string, update: FileDraftUpdate) => void;
   setDraft: (id: string, text: string) => void;
@@ -426,6 +455,10 @@ function Chats({
           onRead={onRead}
           back={() => select(null)}
           text={drafts[account + ":" + item.id] || ""}
+          reply={replies[account + ":" + item.id] || null}
+          setReply={(reply) => setReply(account + ":" + item.id, reply)}
+          busy={!!sending[account + ":" + item.id]}
+          setBusy={(busy) => setSending(account + ":" + item.id, busy)}
           files={fileDrafts[account + ":" + item.id] || []}
           setFiles={(update) => setFiles(account + ":" + item.id, update)}
           setText={(text) => setDraft(account + ":" + item.id, text)}
@@ -454,6 +487,10 @@ function ChatDialog({
   onRead,
   back,
   text,
+  reply,
+  setReply,
+  busy,
+  setBusy,
   files,
   setFiles,
   setText,
@@ -467,6 +504,10 @@ function ChatDialog({
   onRead: (id: string, messageId: string, unread: number) => void;
   back: () => void;
   text: string;
+  reply: ReplyDraft | null;
+  setReply: (reply: ReplyDraft | null) => void;
+  busy: boolean;
+  setBusy: (busy: boolean) => void;
   files: ChatFileDraft[];
   setFiles: (update: FileDraftUpdate) => void;
   setText: (v: string) => void;
@@ -475,8 +516,25 @@ function ChatDialog({
 }) {
   const { notify } = useData();
   const fileInput = useRef<HTMLInputElement>(null);
+  const textInput = useRef<HTMLTextAreaElement>(null);
+  const sendLock = useRef(false);
   const dragDepth = useRef(0);
   const [dragging, setDragging] = useState(false);
+  const [selecting, setSelecting] = useState(false);
+  const [selectedMessages, setSelectedMessages] = useState<RemoteItem[]>([]);
+  const [forwardMessages, setForwardMessages] = useState<RemoteItem[] | null>(
+    null,
+  );
+  const receipts = useChatReceipts(account, item.id);
+  function toggleMessage(message: RemoteItem) {
+    setSelectedMessages((previous) =>
+      previous.some((m) => m.id === message.id)
+        ? previous.filter((m) => m.id !== message.id)
+        : previous.length < 20
+          ? [...previous, message]
+          : previous,
+    );
+  }
   const fileBusy = files.some((f) => f.state === "sending");
   const fileUncertain = files.some((f) => f.state === "uncertain");
   function attach(incoming: File[]) {
@@ -495,7 +553,6 @@ function ChatDialog({
     ),
     [error, setError] = useState(""),
     [sendError, setSendError] = useState(""),
-    [busy, setBusy] = useState(false),
     [reload, setReload] = useState(0);
   const scroll = useRef<HTMLDivElement>(null);
   const bottom = useRef(true);
@@ -648,16 +705,30 @@ function ChatDialog({
     if (
       (!text.trim() && !files.length) ||
       busy ||
+      sendLock.current ||
       fileBusy ||
       uncertain ||
       fileUncertain
     )
       return;
+    sendLock.current = true;
     setBusy(true);
     setSendError("");
     try {
+      if (reply) {
+        await api("/bitrix/chats/" + endpoint(item.id) + "/messages", "POST", {
+          text: text.trim()
+            ? text
+            : "Вложения: " + files.map((f) => f.file.name).join(", "),
+          replyToId: reply.id,
+          accountId: account,
+        });
+        setReply(null);
+        setText("");
+        setReload((n) => n + 1);
+      }
       if (files.length) {
-        let caption = text;
+        let caption = reply ? "" : text;
         // Capture the dialog and ordered selection once: switching chats cannot
         // redirect an in-flight upload. Remove only confirmed sends from drafts.
         for (const file of files) {
@@ -688,12 +759,15 @@ function ChatDialog({
           setText("");
           setReload((n) => n + 1);
         }
-      } else {
+      } else if (!reply) {
         await api("/bitrix/chats/" + endpoint(item.id) + "/messages", "POST", {
           text,
+          accountId: account,
         });
       }
       setText("");
+      bottom.current = true;
+      pendingBottom.current = true;
       setCursors([""]);
       setReload((n) => n + 1);
       notify("Сообщение отправлено");
@@ -701,7 +775,9 @@ function ChatDialog({
       setSendError((e as Error).message);
       setUncertain(!(e instanceof ChatUploadError) || e.uncertain);
     } finally {
+      sendLock.current = false;
       setBusy(false);
+      requestAnimationFrame(() => textInput.current?.focus());
     }
   }
   return (
@@ -756,6 +832,18 @@ function ChatDialog({
           <h2>{item.title}</h2>
           <small>Битрикс24 · рабочий диалог</small>
         </div>
+        <button
+          className="icon-button"
+          title="Выбрать сообщения"
+          aria-label="Выбрать сообщения"
+          aria-pressed={selecting}
+          onClick={() => {
+            setSelecting((v) => !v);
+            setSelectedMessages([]);
+          }}
+        >
+          <ListChecks size={18} />
+        </button>
         {item.url && (
           <a
             className="icon-button"
@@ -768,6 +856,29 @@ function ChatDialog({
           </a>
         )}
       </header>
+      {selecting && (
+        <div className="bx-selection-bar">
+          <span>Выбрано {selectedMessages.length} / 20</span>
+          <button
+            className="button small"
+            disabled={!selectedMessages.length}
+            onClick={() => setForwardMessages(sortMessages(selectedMessages))}
+          >
+            <Forward size={16} />
+            Переслать выбранные
+          </button>
+          <button
+            className="icon-button"
+            aria-label="Отменить выбор сообщений"
+            onClick={() => {
+              setSelecting(false);
+              setSelectedMessages([]);
+            }}
+          >
+            <X size={17} />
+          </button>
+        </div>
+      )}
       <div className="bx-history-pages">
         <button
           className="text-button"
@@ -834,19 +945,92 @@ function ChatDialog({
                 className={
                   "bx-bubble " +
                   (m.own ? "own " : "") +
-                  (m.system ? "system" : "")
+                  (m.system ? "system" : "") +
+                  (selectedMessages.some((selected) => selected.id === m.id)
+                    ? " selected"
+                    : "")
                 }
               >
                 {!m.system && (
                   <header className="bx-message-author">
+                    {selecting && /^[1-9][0-9]*$/.test(m.id) && (
+                      <input
+                        className="bx-message-select"
+                        type="checkbox"
+                        aria-label={"Выбрать сообщение " + m.id}
+                        checked={selectedMessages.some(
+                          (selected) => selected.id === m.id,
+                        )}
+                        disabled={
+                          selectedMessages.length >= 20 &&
+                          !selectedMessages.some(
+                            (selected) => selected.id === m.id,
+                          )
+                        }
+                        onChange={() => toggleMessage(m)}
+                      />
+                    )}
                     <Avatar name={m.title} src={m.avatarUrl} size="small" />
                     <strong>{m.own ? "Вы" : m.title}</strong>
+                    {/^[1-9][0-9]*$/.test(m.id) && (
+                      <span className="bx-message-actions">
+                        <button
+                          type="button"
+                          className="icon-button bx-reply-action"
+                          title="Ответить"
+                          aria-label={
+                            "Ответить на сообщение: " + (m.own ? "Вы" : m.title)
+                          }
+                          disabled={
+                            busy || fileBusy || uncertain || fileUncertain
+                          }
+                          onClick={() => {
+                            setReply(replyDraft(m));
+                            textInput.current?.focus();
+                          }}
+                        >
+                          <Reply size={17} />
+                        </button>
+                        <button
+                          type="button"
+                          className="icon-button bx-forward-action"
+                          title="Переслать"
+                          aria-label={"Переслать сообщение " + m.id}
+                          onClick={() => setForwardMessages([m])}
+                        >
+                          <Forward size={17} />
+                        </button>
+                      </span>
+                    )}
                   </header>
+                )}
+                {m.replyTo && (
+                  <ChatReply
+                    reference={m.replyTo}
+                    original={data.items.find(
+                      (original) => original.id === m.replyTo?.messageId,
+                    )}
+                  />
+                )}
+                {m.forwarded && (
+                  <div className="bx-forwarded-label">
+                    <Forward size={14} />
+                    <span>
+                      {m.forwardAuthor
+                        ? "Переслано · " + m.forwardAuthor
+                        : "Пересланное сообщение"}
+                    </span>
+                  </div>
                 )}
                 <BitrixText text={m.text} />
                 <ChatCards item={m} />
                 <ChatAttachments files={m.attachments} />
-                <time data-chat-message={m.id}>{shortTime(m.date)}</time>
+                <footer className="bx-message-meta">
+                  <time data-chat-message={m.id}>{shortTime(m.date)}</time>
+                  {m.own && (
+                    <ChatMessageStatus message={m} receipts={receipts} />
+                  )}
+                </footer>
               </article>
             </Fragment>
           ))
@@ -864,6 +1048,11 @@ function ChatDialog({
         {sendError && (
           <div className="inline-warning" role="alert">
             {sendError}
+          </div>
+        )}
+        {busy && (
+          <div className="bx-send-progress" role="status">
+            Отправляется…
           </div>
         )}
         {(uncertain || fileUncertain) && (
@@ -891,6 +1080,32 @@ function ChatDialog({
               }}
             >
               Я проверил чат — разрешить повтор
+            </button>
+          </div>
+        )}
+        {reply && (
+          <div className="bx-reply-draft" role="status">
+            <Reply size={18} />
+            <div>
+              <strong>Ответ · {reply.title}</strong>
+              <p>{reply.text}</p>
+              {!!files.length && (
+                <small>
+                  Ответ и вложения будут отправлены отдельными сообщениями.
+                </small>
+              )}
+            </div>
+            <button
+              type="button"
+              className="icon-button"
+              aria-label="Отменить ответ"
+              disabled={busy || fileBusy || uncertain || fileUncertain}
+              onClick={() => {
+                setReply(null);
+                textInput.current?.focus();
+              }}
+            >
+              <X size={17} />
             </button>
           </div>
         )}
@@ -924,6 +1139,7 @@ function ChatDialog({
             <Paperclip size={21} />
           </button>
           <textarea
+            ref={textInput}
             aria-label="Сообщение в Битрикс24"
             placeholder="Написать сообщение…"
             rows={2}
@@ -931,6 +1147,20 @@ function ChatDialog({
             disabled={busy || fileBusy}
             value={text}
             onChange={(e) => setText(e.target.value)}
+            onKeyDown={(e) => {
+              if (
+                e.key === "Enter" &&
+                !e.shiftKey &&
+                !e.ctrlKey &&
+                !e.altKey &&
+                !e.metaKey &&
+                !e.nativeEvent.isComposing &&
+                e.nativeEvent.keyCode !== 229
+              ) {
+                e.preventDefault();
+                if (!e.repeat) e.currentTarget.form?.requestSubmit();
+              }
+            }}
             onPaste={(e) => {
               if (e.clipboardData.files.length) {
                 e.preventDefault();
@@ -948,12 +1178,27 @@ function ChatDialog({
               fileUncertain
             }
             type="submit"
+            aria-label={busy || fileBusy ? "Отправляем…" : "Отправить"}
+            title="Enter — отправить · Shift+Enter — новая строка"
           >
             <Send size={18} />
             <span>{busy || fileBusy ? "Отправляем…" : "Отправить"}</span>
           </button>
         </div>
       </form>
+      {forwardMessages && (
+        <ChatForward
+          account={account}
+          source={item.id}
+          messages={forwardMessages}
+          close={() => setForwardMessages(null)}
+          sent={(target, ids) => {
+            setSelectedMessages((v) => v.filter((m) => !ids.includes(m.id)));
+            setReload((n) => n + 1);
+            notify(`Переслано ${ids.length} · ${target.title}`);
+          }}
+        />
+      )}
     </div>
   );
 }

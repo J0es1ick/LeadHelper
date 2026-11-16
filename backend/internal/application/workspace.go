@@ -129,13 +129,32 @@ func (s *Service) Calendar(ctx context.Context, from, to string) (domain.Calenda
 	return out, nil
 }
 func (s *Service) SendChat(ctx context.Context, id, body string) error {
+	return s.SendChatMessage(ctx, id, domain.ChatMessage{Text: body})
+}
+func (s *Service) SendChatMessage(ctx context.Context, id string, message domain.ChatMessage) error {
+	s.workspaceMu.Lock()
+	defer s.workspaceMu.Unlock()
 	if e := s.workspaceEnabled(ctx, "bitrix"); e != nil {
 		return e
 	}
 	if s.bitrix == nil {
 		return invalid("Битрикс24 не подключён")
 	}
-	if e := s.bitrix.SendChat(ctx, id, body); e != nil {
+	if e := message.Validate(); e != nil {
+		return invalid(e.Error())
+	}
+	if message.AccountID != "" && message.AccountID != s.bitrix.AccountID() {
+		return invalid("Подключение Битрикса изменилось. Откройте чат заново")
+	}
+	var e error
+	if sender, ok := s.bitrix.(ports.WorkspaceMessageSender); ok {
+		e = sender.SendChatMessage(ctx, id, message)
+	} else if message.ReplyToID != "" {
+		return invalid("Подключение не поддерживает ответы на сообщения")
+	} else {
+		e = s.bitrix.SendChat(ctx, id, message.Text)
+	}
+	if e != nil {
 		return invalid(e.Error() + ". Если соединение прервалось, проверьте чат перед повторной отправкой")
 	}
 	return nil

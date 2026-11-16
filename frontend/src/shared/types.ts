@@ -194,6 +194,9 @@ export interface InboxNotification {
   read: boolean;
 }
 export interface RemoteItem {
+  forwarded?: boolean;
+  forwardAuthor?: string;
+  replyTo?: { dialogId: string; messageId: string; url: string };
   avatarUrl?: string;
   headAvatarUrl?: string;
   system?: boolean;
