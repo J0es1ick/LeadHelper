@@ -68,6 +68,14 @@ type ChatRead struct {
 	MessageID string `json:"messageId"`
 	Unread    int    `json:"unread"`
 }
+
+// Dialog counts stay in storage for confirmed read acknowledgements. Only the
+// aggregate is exposed in the workspace state.
+type ChatCounters struct {
+	AccountID string         `json:"accountId"`
+	Unread    int            `json:"unread"`
+	Dialogs   map[string]int `json:"dialogs,omitempty"`
+}
 type RemoteQuery struct{ Kind, ID, Search, Cursor, Status, Department string }
 type CalendarEvent struct {
 	ID          string    `json:"id"`

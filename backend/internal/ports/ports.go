@@ -34,6 +34,9 @@ type WorkspaceFileSource interface {
 type WorkspaceReadSource interface {
 	ReadChat(context.Context, string, string) (domain.ChatRead, error)
 }
+type WorkspaceCounterSource interface {
+	ChatCounters(context.Context) (domain.ChatCounters, error)
+}
 type ProjectRepository interface {
 	Projects(context.Context, bool, domain.ProjectQuery) (domain.ProjectPage, error)
 	ProjectByName(context.Context, bool, string) (domain.Project, error)

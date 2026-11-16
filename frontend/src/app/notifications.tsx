@@ -1,13 +1,34 @@
 import { useEffect, useRef, useState } from "react";
-import { Bell, CheckCheck, Mail, MessageCircle } from "lucide-react";
+import {
+  Bell,
+  CalendarDays,
+  CheckCheck,
+  Mail,
+  MessageCircle,
+} from "lucide-react";
 import { useData } from "./store";
 import { api } from "../shared/api";
 import { Empty, Modal } from "../shared/ui";
 import type { InboxNotification } from "../shared/types";
-import { plainRemoteText } from "../features/integrations/bitrix-model";
+import { groupNotifications } from "./notification-groups";
+import { notificationRemoteText } from "../features/integrations/bitrix-model";
+import {
+  activeCalendarNotices,
+  calendarNotices,
+  readCalendarNotice,
+} from "./reminder-store";
 
 function notificationText(n: InboxNotification, field: "title" | "text") {
-  return n.provider === "bitrix" ? plainRemoteText(n[field]) : n[field];
+  return n.provider === "bitrix" || n.provider === "calendar"
+    ? notificationRemoteText(
+        n[field],
+        field === "title"
+          ? n.provider === "calendar"
+            ? "Событие календаря"
+            : "Битрикс24"
+          : "",
+      )
+    : n[field];
 }
 
 const preference = "leadhelper.notifications.desktop";
@@ -130,8 +151,8 @@ export function NotificationSettings() {
       <div>
         <strong>Уведомления на рабочем столе</strong>
         <p>
-          Почта и Битрикс24. Работают, пока сервис запущен и его вкладка
-          открыта, в том числе в фоне.
+          Почта, Битрикс24 и календарь. Работают, пока сервис запущен и его
+          вкладка открыта, в том числе в фоне.
         </p>
         {message && <p role="status">{message}</p>}
       </div>
@@ -154,7 +175,13 @@ export function Notifications({
   open: (n: InboxNotification) => void;
 }) {
   const { state, act } = useData();
-  const items = (state.notifications || []).filter((n) => !n.read);
+  const reminders = calendarNotices.use();
+  const items = groupNotifications([
+    ...(state.notifications || []),
+    ...(!state.settings.demo && state.settings.modules.bitrix
+      ? activeCalendarNotices(reminders)
+      : []),
+  ]);
   const unread = items.filter((n) => !n.read).length;
   const [filter, setFilter] = useState("all");
   return (
@@ -165,12 +192,17 @@ export function Notifications({
     >
       <div className="notifications-body">
         <NotificationSettings />
+        <a href="#settings" className="text-button" onClick={close}>
+          <CalendarDays size={15} />
+          Настроить напоминания календаря
+        </a>
         <div className="notice-toolbar">
           <div className="segmented">
             {[
               ["all", "Все"],
               ["mail", "Почта"],
               ["bitrix", "Битрикс24"],
+              ["calendar", "Календарь"],
             ].map(([id, name]) => (
               <button
                 key={id}
@@ -184,9 +216,12 @@ export function Notifications({
           <button
             className="text-button"
             disabled={!unread}
-            onClick={() =>
-              void act(() => api("/notifications/all", "PATCH")).catch(() => {})
-            }
+            onClick={() => {
+              readCalendarNotice("all");
+              void act(() => api("/notifications/all", "PATCH")).catch(
+                () => {},
+              );
+            }}
           >
             <CheckCheck size={16} />
             Прочитать все
@@ -200,12 +235,15 @@ export function Notifications({
                 className={"notice-item " + (!n.read ? "unread" : "")}
                 key={n.id}
                 onClick={() => {
+                  if (n.provider === "calendar") readCalendarNotice(n.id);
                   open(n);
                   close();
                 }}
               >
                 {n.provider === "mail" ? (
                   <Mail size={19} />
+                ) : n.provider === "calendar" ? (
+                  <CalendarDays size={19} />
                 ) : (
                   <MessageCircle size={19} />
                 )}
@@ -233,7 +271,7 @@ export function Notifications({
         {!items.some((n) => filter === "all" || n.provider === filter) && (
           <Empty
             title="Пока всё спокойно"
-            description="Здесь появятся новые письма и сообщения из Битрикса. История первого подключения не вызывает уведомлений."
+            description="Здесь появятся новые письма, сообщения из Битрикса и напоминания о событиях календаря."
           />
         )}
       </div>

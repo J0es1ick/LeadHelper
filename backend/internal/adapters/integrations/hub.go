@@ -187,6 +187,9 @@ type LiveBitrix struct{ Hub *Hub }
 
 func (p LiveBitrix) Configured() bool  { return p.Hub.bitrix().Configured() }
 func (p LiveBitrix) AccountID() string { return p.Hub.bitrix().AccountID() }
+func (p LiveBitrix) ChatCounters(ctx context.Context) (domain.ChatCounters, error) {
+	return p.Hub.bitrix().ChatCounters(ctx)
+}
 func (p LiveBitrix) Browse(ctx context.Context, q domain.RemoteQuery) (domain.RemotePage, error) {
 	return p.Hub.bitrix().Browse(ctx, q)
 }

@@ -1,0 +1,113 @@
+.calendar-reminder-settings {
+  margin-top: 18px;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 17px;
+  background: var(--surface-soft);
+}
+.calendar-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+.reminder-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.reminder-heading > div {
+  flex: 1;
+  min-width: 0;
+}
+.reminder-heading strong {
+  color: var(--text);
+  font-size: 14px;
+}
+.reminder-heading p,
+.reminder-hint {
+  margin: 5px 0 0;
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.65;
+}
+.reminder-icon {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+.reminder-options {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 20px;
+}
+.reminder-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+}
+.reminder-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.reminder-presets:empty {
+  display: none;
+}
+.reminder-presets .selected {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  border-color: var(--accent-strong);
+}
+.reminder-custom {
+  display: flex;
+  align-items: end;
+  gap: 10px;
+}
+.reminder-custom label,
+.reminder-time {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--muted);
+  max-width: 200px;
+}
+.reminder-custom input,
+.reminder-time input {
+  width: 100%;
+  min-width: 0;
+}
+.calendar-reminder-settings .reminder-all-day {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 9px;
+  font-size: 12px;
+  color: var(--text);
+}
+.calendar-reminder-settings .reminder-all-day input {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  margin: 0;
+}
+.reminder-error {
+  color: var(--danger);
+  font-size: 12px;
+  margin: 0;
+}
+@media (max-width: 500px) {
+  .calendar-reminder-settings {
+    padding: 15px;
+  }
+  .reminder-custom {
+    flex-wrap: wrap;
+  }
+}

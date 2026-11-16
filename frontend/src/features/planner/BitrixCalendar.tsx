@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { poll, unchanged } from "../../shared/live";
 import {
   ArrowUpRight,
+  BellRing,
   CalendarDays,
   Clock3,
   MapPin,
@@ -180,14 +181,24 @@ export function BitrixCalendar({
           </h2>
           <p>Календарь Битрикс24 · время МСК{demo ? " · Демонстрация" : ""}</p>
         </div>
-        <button
-          className="icon-button"
-          aria-label="Обновить календарь"
-          onClick={refresh}
-          disabled={loading}
-        >
-          <RefreshCw size={16} className={loading ? "spin" : ""} />
-        </button>
+        <div className="calendar-header-actions">
+          <a
+            href="#settings"
+            className="icon-button"
+            title="Настроить напоминания"
+            aria-label="Настроить напоминания"
+          >
+            <BellRing size={16} />
+          </a>
+          <button
+            className="icon-button"
+            aria-label="Обновить календарь"
+            onClick={refresh}
+            disabled={loading}
+          >
+            <RefreshCw size={16} className={loading ? "spin" : ""} />
+          </button>
+        </div>
       </div>
       {error ? (
         <div className="calendar-error">

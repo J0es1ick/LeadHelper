@@ -169,6 +169,7 @@ export interface State {
   mailSync: MailSyncStatus;
   mailConnection?: Connection;
   notifications?: InboxNotification[];
+  bitrixCounters?: { accountId: string; unread: number };
   mailStats?: {
     folders: Record<string, number>;
     unread: number;

@@ -31,7 +31,7 @@ func New(s *application.Service, static string) http.Handler {
 	a := &API{s: s, static: static, remoteFiles: &remoteFileCache{files: map[string]remoteFile{}, slots: make(chan struct{}, 2)}}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/health", func(w http.ResponseWriter, r *http.Request) {
-		send(w, 200, map[string]string{"status": "ok", "version": "0.2.14", "frontendBuild": frontendBuild(static), "chatReplies": "1", "chatForwards": "1"})
+		send(w, 200, map[string]string{"status": "ok", "version": "0.2.14", "frontendBuild": frontendBuild(static), "chatReplies": "1", "chatForwards": "1", "chatUnread": "1"})
 	})
 	mux.HandleFunc("GET /api/state", func(w http.ResponseWriter, r *http.Request) { v, e := s.WorkspaceState(r.Context()); respond(w, v, e) })
 	mux.HandleFunc("POST /api/profile/refresh", func(w http.ResponseWriter, r *http.Request) { v, e := s.RefreshProfile(r.Context()); respond(w, v, e) })

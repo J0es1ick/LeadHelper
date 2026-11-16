@@ -87,6 +87,12 @@ func (s *Service) ReadChat(ctx context.Context, chat, messageID, account string)
 			return invalid("Подключение изменилось")
 		}
 		readChatNotifications(st, account, chat, id)
+		if counters := st.BitrixCounters; counters != nil && counters.AccountID == account {
+			if previous, counted := counters.Dialogs[chat]; counted {
+				counters.Unread = max(0, counters.Unread-previous+result.Unread)
+				counters.Dialogs[chat] = result.Unread
+			}
+		}
 		return nil
 	})
 	return result, e

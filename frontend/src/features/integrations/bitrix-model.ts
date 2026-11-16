@@ -44,6 +44,44 @@ export function plainRemoteText(text = "") {
     .replace(/\n{3,}/g, "\n\n")
     .trim();
 }
+// Compact notification copy keeps human link labels, while internal navigation
+// URLs and transport identifiers are useful only inside the full conversation.
+export function notificationRemoteText(source = "", fallback = "") {
+  let text = plainRemoteText(source).replace(
+    /(?:https?:\/\/|\/(?:online|company|workgroups)\/)[^\s<>"'\[\]()]+/gi,
+    (link) => {
+      let decoded = link;
+      try {
+        decoded = decodeURIComponent(link);
+      } catch {}
+      return /[?&#](?:IM_DIALOG|IM_MESSAGE|CHAT_ID|DIALOG_ID|MESSAGE_ID)=/i.test(
+        decoded,
+      )
+        ? ""
+        : link;
+    },
+  );
+  text = text
+    .replace(/#chat\d+\/\d+/gi, "")
+    .replace(/(?:-{5,}|_{5,}|={5,})\s*/g, "")
+    .replace(
+      /\[\/?(?:CHAT_ID|DIALOG_ID|MESSAGE_ID|IM_DIALOG|IM_MESSAGE)(?:[\s=:][^\]]*)?(?:\]|$)/gi,
+      "",
+    )
+    .replace(
+      /\b(?:IM_DIALOG|IM_MESSAGE|CHAT_ID|DIALOG_ID|MESSAGE_ID)\s*[:=]\s*["']?(?:chat|sg)?\d+["']?/gi,
+      "",
+    )
+    .replace(/(?:Диалог|Чат)\s+(?:chat)?\d+\b/gi, "Чат")
+    .replace(/Участник\s+\d+\b/gi, "Участник")
+    .replace(/\bchat[_-]?\d+\b/gi, "")
+    .replace(/[([]\s*[&?,;·|\s]*[)\]]/g, "")
+    .replace(/(?:^|\s)[&?]+(?=\s|$)/g, " ")
+    .replace(/[ \t]+/g, " ")
+    .replace(/\s+([,.;:!?])/g, "$1")
+    .trim();
+  return text || fallback;
+}
 
 export type RemoteTextNode =
   | string

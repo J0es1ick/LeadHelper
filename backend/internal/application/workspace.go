@@ -192,6 +192,7 @@ func (s *Service) syncWorkspace(ctx context.Context, provider string) (domain.Sy
 		return l, e
 	}
 	notifications := []domain.Notification{}
+	var counters *domain.ChatCounters
 	readChats := []domain.RemoteItem{}
 	key, newCursor := "", ""
 	if provider == "confluence" {
@@ -245,6 +246,16 @@ func (s *Service) syncWorkspace(ctx context.Context, provider string) (domain.Sy
 			}
 		}
 		newCursor = strconv.FormatInt(newMax, 10)
+		if source, ok := s.bitrix.(ports.WorkspaceCounterSource); ok {
+			request, cancel := context.WithTimeout(ctx, 5*time.Second)
+			value, err := source.ChatCounters(request)
+			cancel()
+			// A failed counter request must neither erase the previous count nor
+			// prevent incoming notifications from being saved.
+			if err == nil && value.AccountID == s.bitrix.AccountID() && value.Unread >= 0 {
+				counters = &value
+			}
+		}
 	}
 	l.Success = e == nil
 	l.Message = fmt.Sprintf("Подключение проверено, получено записей: %d", l.Count)
@@ -254,6 +265,9 @@ func (s *Service) syncWorkspace(ctx context.Context, provider string) (domain.Sy
 	saveErr := s.updateCore(ctx, func(current *domain.State) error {
 		if current.Settings.Demo || !current.Settings.Modules[provider] {
 			return invalid("Настройки изменились во время синхронизации")
+		}
+		if counters != nil && counters.AccountID == s.bitrix.AccountID() {
+			current.BitrixCounters = counters
 		}
 		if e == nil && key != "" {
 			if current.NotificationCursors == nil {

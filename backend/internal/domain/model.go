@@ -130,6 +130,7 @@ type State struct {
 	MailStats           *MailStats                `json:"mailStats,omitempty"`
 	MailConnection      *Connection               `json:"mailConnection,omitempty"`
 	Notifications       []Notification            `json:"notifications"`
+	BitrixCounters      *ChatCounters             `json:"bitrixCounters,omitempty"`
 	NotificationCursors map[string]string         `json:"notificationCursors,omitempty"`
 }
 

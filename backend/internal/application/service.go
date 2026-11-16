@@ -115,6 +115,13 @@ func (s *Service) visibleState(ctx context.Context, st domain.State) (domain.Sta
 	st.MailConnection = &connections[len(connections)-1]
 	st.MailCheckpoints = nil // Internal resume tokens are not browser state.
 	st.NotificationCursors = nil
+	if counters := st.BitrixCounters; counters != nil {
+		if demo || !st.Settings.Modules["bitrix"] || s.bitrix == nil || !s.bitrix.Configured() || counters.AccountID != s.bitrix.AccountID() {
+			st.BitrixCounters = nil
+		} else {
+			st.BitrixCounters = &domain.ChatCounters{AccountID: counters.AccountID, Unread: counters.Unread}
+		}
+	}
 	if demo {
 		st.TeamSync = domain.TeamSyncStatus{}
 		st.Notifications = []domain.Notification{}
