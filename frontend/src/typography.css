@@ -1,0 +1,182 @@
+@font-face {
+  font-family: "Inter";
+  src: url("/fonts/inter/InterVariable.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Inter";
+  src: url("/fonts/inter/InterVariable-Italic.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: italic;
+  font-display: swap;
+}
+:root {
+  font-family: "Inter", sans-serif;
+  font-optical-sizing: auto;
+  font-feature-settings:
+    "liga" 1,
+    "calt" 1;
+  font-weight: 400;
+}
+body {
+  line-height: 1.5;
+}
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+.page-heading h1 {
+  font-weight: 550;
+  font-size: clamp(28px, 2.4vw, 36px);
+  letter-spacing: -0.035em;
+  line-height: 1.25;
+}
+.dashboard-heading h1 {
+  font-size: clamp(28px, 2.7vw, 40px);
+}
+h2,
+h3,
+.section-heading h2 {
+  font-weight: 600;
+}
+.button,
+.workspace-tabs button[aria-current="page"],
+.nav-item.active {
+  font-weight: 550;
+}
+.workspace-tabs button {
+  font-size: 12px;
+  font-weight: 450;
+}
+.workspace-identity > strong {
+  font-weight: 650;
+  letter-spacing: -0.035em;
+}
+.workspace-identity > span,
+.page-heading .eyebrow {
+  font-size: 11px;
+}
+.page-heading p {
+  font-size: 13px;
+  line-height: 1.65;
+}
+.overview-total > strong,
+.signal-card > strong {
+  font-weight: 450;
+  letter-spacing: -0.045em;
+}
+.overview-stages strong,
+.capacity-ring strong,
+.capacity-numbers strong {
+  font-weight: 550;
+  font-variant-numeric: tabular-nums;
+}
+.overview-stages span,
+.capacity-caption,
+.period-label,
+.capacity-numbers span,
+.capacity-ring span,
+.signal-card footer,
+.workflow-stage,
+.spotlight-heading .eyebrow,
+.spotlight-detail-meta,
+.spotlight-facts span,
+.spotlight-item small {
+  font-size: 11px;
+}
+.overview-lead-footer,
+.lead-footer-note {
+  font-size: 10px;
+}
+.spotlight-detail h3 {
+  font-weight: 550;
+  font-size: 20px;
+}
+.spotlight-facts strong {
+  font-size: 13px;
+}
+.spotlight-link,
+.spotlight-detail footer button,
+.capacity-footer {
+  font-size: 12px;
+}
+.spotlight-item strong {
+  font-weight: 500;
+  line-height: 1.55;
+}
+.spotlight-item {
+  min-height: 65px;
+}
+.bx-chat-row strong,
+.project-list-name {
+  font-weight: 600;
+}
+.bx-formatted-text,
+.mail-body,
+.mail-editor {
+  line-height: 1.75;
+}
+.date-label,
+.hours,
+.nav-badge,
+.notification-count,
+.bx-message-time {
+  font-variant-numeric: tabular-nums;
+}
+.theme-option {
+  font-weight: 500;
+  border-radius: 16px;
+}
+.theme-option.active {
+  box-shadow: inset 0 0 0 1px var(--accent-strong);
+}
+.settings-section > p {
+  max-width: 65ch;
+  line-height: 1.7;
+}
+@media (max-width: 1380px) {
+  .workspace-tabs button {
+    padding-left: 11px;
+    padding-right: 11px;
+    font-size: 11px;
+  }
+}
+@media (max-width: 1150px) {
+  .workspace-tabs button {
+    padding-left: 8px;
+    padding-right: 8px;
+    font-size: 10px;
+  }
+}
+@media (max-width: 760px) {
+  .page-heading h1,
+  .dashboard-heading h1 {
+    font-size: 28px;
+  }
+  .page-heading p {
+    font-size: 12px;
+  }
+  .page-heading .eyebrow {
+    font-size: 10px;
+  }
+  .overview-stages > div {
+    padding-left: 9px;
+    padding-right: 9px;
+  }
+  .overview-stages span {
+    font-size: 10px;
+  }
+  .signal-card > div {
+    font-size: 12px;
+  }
+  .signal-card footer {
+    font-size: 11px;
+  }
+  .spotlight-detail-meta {
+    flex-wrap: wrap;
+  }
+}

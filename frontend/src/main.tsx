@@ -2,11 +2,14 @@ import React, { Component, type ErrorInfo, type ReactNode } from "react";
 import ReactDOM from "react-dom/client";
 import { App } from "./app/App";
 import { Provider } from "./app/store";
-import "./styles.css";
-import "./readability.css";
 import "./theme.css";
+import "./palette.css";
+import "./styles.css";
 import "./workspace.css";
-import "./dark.css";
+import "./design.css";
+import "./canvas.css";
+import "./typography.css";
+import "./shell.css";
 class ErrorBoundary extends Component<
   { children: ReactNode },
   { failed: boolean }

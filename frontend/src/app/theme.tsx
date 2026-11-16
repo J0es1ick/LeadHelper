@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
 import { Sun, Moon, Monitor } from "lucide-react";
+import { applyAccent } from "./accent";
 type Theme = "light" | "dark" | "system";
 const key = "leadhelper.theme";
 let fallback: Theme = "system";
+let themeTransition: { skipTransition: () => void } | undefined;
 const preference = (): Theme => {
   try {
     const t = localStorage.getItem(key);
@@ -11,14 +13,21 @@ const preference = (): Theme => {
     return fallback;
   }
 };
-export function applyTheme() {
-  const theme = preference();
-  document.documentElement.dataset.theme =
+function paintTheme(theme: Theme) {
+  const resolved =
     theme === "system"
       ? matchMedia("(prefers-color-scheme: dark)").matches
         ? "dark"
         : "light"
       : theme;
+  document.documentElement.dataset.theme = resolved;
+  document
+    .querySelector('meta[name="theme-color"]')
+    ?.setAttribute("content", resolved === "dark" ? "#15171c" : "#f1f2f5");
+}
+export function applyTheme() {
+  applyAccent();
+  paintTheme(preference());
 }
 applyTheme();
 function useTheme() {
@@ -49,14 +58,20 @@ function useTheme() {
     } catch {
       /* Theme still applies in this tab. */
     }
-    setTheme(value);
-    document.documentElement.dataset.theme =
-      value === "system"
-        ? matchMedia("(prefers-color-scheme: dark)").matches
-          ? "dark"
-          : "light"
-        : value;
-    window.dispatchEvent(new Event("leadhelper-theme"));
+    const update = () => {
+      setTheme(value);
+      paintTheme(value);
+      window.dispatchEvent(new Event("leadhelper-theme"));
+    };
+    themeTransition?.skipTransition();
+    if (
+      document.startViewTransition &&
+      !matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      themeTransition = document.startViewTransition(update);
+    } else {
+      update();
+    }
   };
   return { theme, change, systemDark };
 }

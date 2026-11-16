@@ -1,0 +1,145 @@
+/* All decorative accents derive from one user-selected palette. Status colors stay semantic. */
+:root {
+  --accent-base: #6856b8;
+  --accent-deep: #514094;
+  --accent-tint: #c8beed;
+  --accent-wash: #f1eef9;
+}
+:root[data-accent="blue"] {
+  --accent-base: #346bc1;
+  --accent-deep: #28539b;
+  --accent-tint: #a6c7f2;
+  --accent-wash: #edf3fb;
+}
+:root[data-accent="teal"] {
+  --accent-base: #207a80;
+  --accent-deep: #185f64;
+  --accent-tint: #9dcfd0;
+  --accent-wash: #eaf5f4;
+}
+:root[data-accent="green"] {
+  --accent-base: #387858;
+  --accent-deep: #295c43;
+  --accent-tint: #afd3b9;
+  --accent-wash: #eef5ef;
+}
+:root[data-accent="coral"] {
+  --accent-base: #b75a42;
+  --accent-deep: #934532;
+  --accent-tint: #efb8a8;
+  --accent-wash: #fbf0eb;
+}
+:root[data-accent="graphite"] {
+  --accent-base: #5e6878;
+  --accent-deep: #46505f;
+  --accent-tint: #bec6d2;
+  --accent-wash: #f0f2f5;
+}
+:root {
+  --accent: var(--accent-base);
+  --accent-hover: var(--accent-deep);
+  --accent-strong: var(--accent-deep);
+  --accent-soft: var(--accent-wash);
+  --accent-shadow: color-mix(in srgb, var(--accent-base) 18%, transparent);
+  --accent-glow: color-mix(in srgb, var(--accent-tint) 35%, transparent);
+  --accent-selection: color-mix(in srgb, var(--accent-base) 30%, #292d35);
+  --accent-selection-hover: color-mix(in srgb, var(--accent-base) 38%, #292d35);
+  --accent-selection-text: color-mix(in srgb, var(--accent-tint) 30%, #fff);
+  --accent-card-start: color-mix(in srgb, var(--accent-base) 25%, #252932);
+  --accent-card-end: color-mix(in srgb, var(--accent-base) 65%, #252932);
+  --accent-detail-start: color-mix(in srgb, var(--accent-base) 80%, #252932);
+  --accent-detail-end: color-mix(in srgb, var(--accent-deep) 80%, #252932);
+  --inverse-surface: #272b34;
+  --inverse-raised: #313641;
+  --inverse-text: #f3f5f8;
+  --inverse-muted: #c5cbd5;
+  --inverse-subtle: #b2bac7;
+  --focus-ring: color-mix(in srgb, var(--accent-base) 20%, transparent);
+}
+:root[data-theme="dark"] {
+  --accent: var(--accent-base);
+  --accent-hover: var(--accent-deep);
+  --accent-strong: var(--accent-tint);
+  --accent-soft: color-mix(in srgb, var(--accent-base) 18%, var(--surface));
+  --focus-ring: color-mix(in srgb, var(--accent-tint) 25%, transparent);
+}
+.accent-fieldset {
+  margin: 25px 0 0;
+  padding: 23px 0 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  min-width: 0;
+}
+.accent-fieldset legend {
+  float: left;
+  width: 100%;
+  padding: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+}
+.accent-fieldset > p {
+  clear: both;
+  padding-top: 6px;
+}
+.accent-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 16px;
+}
+.accent-option {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  min-height: 48px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  color: var(--muted);
+  background: var(--surface-glass);
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 500;
+  transition:
+    border-color 180ms,
+    background 180ms,
+    color 180ms;
+}
+.accent-option:hover {
+  border-color: var(--line-strong);
+  color: var(--text);
+}
+.accent-option.selected {
+  background: var(--accent-soft);
+  border-color: var(--accent-strong);
+  color: var(--accent-strong);
+}
+.accent-option:has(input:focus-visible) {
+  outline: 2px solid var(--accent-strong);
+  outline-offset: 3px;
+}
+.accent-option input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  opacity: 0;
+  padding: 0;
+}
+.accent-swatch {
+  display: grid;
+  place-items: center;
+  width: 25px;
+  height: 25px;
+  flex: 0 0 25px;
+  color: white;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 7%);
+}
+@media (max-width: 600px) {
+  .accent-options {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
