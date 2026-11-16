@@ -1,0 +1,112 @@
+.jira-project-picker {
+  position: relative;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.jira-project-picker > label {
+  margin: 0;
+}
+.jira-project-input {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px 0 14px;
+  min-height: 46px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface-soft);
+  color: var(--muted);
+}
+.jira-project-input:focus-within {
+  border-color: var(--accent-strong);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.jira-project-input > svg {
+  flex-shrink: 0;
+}
+.jira-create-modal .jira-project-input > input {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  padding: 12px 0;
+  box-shadow: none;
+  outline: none;
+  background: transparent;
+  border-radius: 0;
+  font-size: 13px;
+  font-weight: 450;
+}
+.jira-create-modal .jira-project-input > .icon-button {
+  width: 27px;
+  height: 29px;
+  min-width: 27px;
+  padding: 4px;
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+  flex-shrink: 0;
+}
+.jira-project-input:has(input:disabled) {
+  opacity: 0.6;
+}
+.jira-project-hint {
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+.jira-project-menu {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% - 15px);
+  z-index: 15;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  background: var(--surface);
+  box-shadow: 0 16px 40px #0002;
+}
+.jira-project-options {
+  max-height: 240px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.jira-project-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  color: var(--text);
+  cursor: pointer;
+}
+.jira-project-option.active,
+.jira-project-option:hover {
+  background: var(--accent-soft);
+}
+.jira-project-option > span {
+  flex: 1;
+  min-width: 0;
+}
+.jira-project-option strong {
+  display: block;
+  font-size: 13px;
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
+.jira-project-option small {
+  display: block;
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 3px;
+}
+.jira-project-menu > p {
+  padding: 8px 12px;
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--muted);
+}

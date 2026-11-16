@@ -1,10 +1,20 @@
-import { useState } from "react";
-import { Plus, Search, LayoutGrid, List, ArrowDownUp } from "lucide-react";
+import { useRef, useState } from "react";
+import {
+  Plus,
+  Search,
+  LayoutGrid,
+  List,
+  ArrowDownUp,
+  LoaderCircle,
+} from "lucide-react";
 import { useData } from "../../app/store";
+import { workspaceAccess, canEditTask } from "../../shared/access";
 import { api, dateKey, dayLabel, endpoint } from "../../shared/api";
 import { Avatar, Empty, PriorityBadge, Source } from "../../shared/ui";
 import { statuses, type Status, type Task } from "../../shared/types";
 import { JiraIssueEditor } from "../integrations/JiraIssueEditor";
+import { beginTaskMove } from "../../shared/taskMoves";
+import "./backlog.css";
 import {
   TaskPagination,
   TaskPageFeedback,
@@ -15,11 +25,18 @@ import {
 const columns = Object.keys(statuses) as Status[];
 type Actions = {
   edit: (t?: Task) => void;
-  move: (id: string, status: Status) => Promise<void>;
+  move: (task: Task, status: Status) => Promise<void>;
   busy: boolean;
+  movingID: string;
+  moveScope: string;
+  dragTask: Task | null;
+  setDragTask: (task: Task | null) => void;
 };
 export function Backlog({ edit }: { edit: (t?: Task) => void }) {
-  const { state, act } = useData();
+  const { state, refresh, notify } = useData();
+  const moveLock = useRef(false);
+  const [movingID, setMovingID] = useState("");
+  const [dragTask, setDragTask] = useState<Task | null>(null);
   const [createJira, setCreateJira] = useState(false);
   const [view, setView] = useState("board"),
     [search, setSearch] = useState("");
@@ -36,26 +53,46 @@ export function Backlog({ edit }: { edit: (t?: Task) => void }) {
     search: useDebounced(search),
     sort: sort ? "due" : "updated",
   };
-  async function move(id: string, status: Status) {
-    if (!id || busy) return;
+  const moveScope = JSON.stringify(filters);
+  async function move(task: Task, status: Status) {
+    if (moveLock.current || task.status === status || !canEditTask(state, task))
+      return;
+    moveLock.current = true;
     setBusy(true);
+    setMovingID(task.id);
+    setDragTask(null);
+    const finish = beginTaskMove(task, status, moveScope);
     try {
-      await act(
-        () => api(`/tasks/${endpoint(id)}/status`, "PATCH", { status }),
-        "Статус обновлён",
-      );
-    } catch {
+      await api(`/tasks/${endpoint(task.id)}/status`, "PATCH", { status });
+      finish(true);
+      notify("Статус обновлён · " + statuses[status]);
+      void refresh().catch(() => {});
+    } catch (e) {
+      finish(false);
+      notify((e as Error).message, true);
     } finally {
+      moveLock.current = false;
       setBusy(false);
+      setMovingID("");
     }
   }
-  const actions = { edit, move, busy };
+  const actions = {
+    edit,
+    move,
+    busy,
+    movingID,
+    moveScope,
+    dragTask,
+    setDragTask,
+  };
   return (
     <>
       <div className="page-heading heading-flex">
         <div>
           <div className="eyebrow">КОМАНДНАЯ РАБОТА</div>
-          <h1>Бэклог и задачи</h1>
+          <h1>
+            {workspaceAccess(state).teamRead ? "Бэклог и задачи" : "Мои задачи"}
+          </h1>
           <p>От идеи до результата. Все источники — на одной доске.</p>
         </div>
         <div className="jira-heading-actions">
@@ -179,18 +216,38 @@ function TaskColumn({
   edit,
   move,
   busy,
+  movingID,
+  moveScope,
+  dragTask,
+  setDragTask,
 }: Actions & { status: Status; filters: TaskFilters }) {
   const { state } = useData();
-  const page = useTaskPage({ ...filters, status, limit: 20 });
+  const page = useTaskPage({ ...filters, status, limit: 20 }, true, moveScope);
   const [dragging, setDragging] = useState("");
+  const [over, setOver] = useState(false);
   return (
     <section
-      className="kanban-column"
+      className={
+        "kanban-column " +
+        (over && dragTask && dragTask.status !== status ? "drop-target" : "")
+      }
       aria-label={statuses[status]}
-      onDragOver={(e) => e.preventDefault()}
+      onDragOver={(e) => {
+        if (dragTask && !busy) {
+          e.preventDefault();
+          e.dataTransfer.dropEffect = "move";
+          setOver(true);
+        }
+      }}
+      onDragLeave={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null))
+          setOver(false);
+      }}
       onDrop={(e) => {
         e.preventDefault();
-        void move(e.dataTransfer.getData("text/plain"), status);
+        setOver(false);
+        if (dragTask && e.dataTransfer.getData("text/plain") === dragTask.id)
+          void move(dragTask, status);
       }}
     >
       <div className="column-heading">
@@ -202,18 +259,34 @@ function TaskColumn({
         <TaskPageFeedback {...page} />
         {page.data?.items.map((t) => (
           <article
-            className={"task-card " + (dragging === t.id ? "dragging" : "")}
+            className={
+              "task-card " +
+              (dragging === t.id ? "dragging " : "") +
+              (movingID === t.id ? "saving" : "")
+            }
+            aria-busy={movingID === t.id}
             key={t.id}
-            draggable={!busy}
+            draggable={!busy && canEditTask(state, t)}
             onDragStart={(e) => {
               e.dataTransfer.setData("text/plain", t.id);
+              e.dataTransfer.effectAllowed = "move";
+              setDragTask(t);
               setDragging(t.id);
             }}
-            onDragEnd={() => setDragging("")}
+            onDragEnd={() => {
+              setDragging("");
+              setDragTask(null);
+            }}
           >
             <div className="task-card-top">
               <Source value={t.source} />
               <span>{t.externalId || t.id.slice(0, 10)}</span>
+              {movingID === t.id && (
+                <span className="task-saving" role="status">
+                  <LoaderCircle size={13} />
+                  Сохраняем…
+                </span>
+              )}
             </div>
             <button className="card-title" onClick={() => edit(t)}>
               {t.title}
@@ -255,10 +328,12 @@ function TaskList({
   edit,
   move,
   busy,
+  movingID,
+  moveScope,
 }: Actions & { filters: TaskFilters }) {
   const { state } = useData();
   const [status, setStatus] = useState("all");
-  const page = useTaskPage({ ...filters, status, limit: 25 });
+  const page = useTaskPage({ ...filters, status, limit: 25 }, true, moveScope);
   return (
     <section className="panel">
       <div className="pad">
@@ -292,7 +367,7 @@ function TaskList({
           </thead>
           <tbody>
             {page.data?.items.map((t) => (
-              <tr key={t.id}>
+              <tr key={t.id} aria-busy={movingID === t.id}>
                 <td>
                   <button className="table-title" onClick={() => edit(t)}>
                     {t.title}
@@ -306,8 +381,8 @@ function TaskList({
                   <select
                     aria-label={"Статус " + t.title}
                     value={t.status}
-                    disabled={busy}
-                    onChange={(e) => void move(t.id, e.target.value as Status)}
+                    disabled={busy || !canEditTask(state, t)}
+                    onChange={(e) => void move(t, e.target.value as Status)}
                   >
                     {columns.map((s) => (
                       <option key={s} value={s}>
@@ -315,6 +390,7 @@ function TaskList({
                       </option>
                     ))}
                   </select>
+                  {movingID === t.id && <small role="status">Сохраняем…</small>}
                 </td>
                 <td>
                   <PriorityBadge value={t.priority} />

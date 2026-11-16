@@ -1,0 +1,28 @@
+.kanban-column.drop-target {
+  outline: 2px solid var(--accent-strong);
+  outline-offset: -2px;
+  background: var(--accent-soft);
+}
+.task-card.saving {
+  border-color: var(--accent-strong);
+}
+.task-saving {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--accent-strong);
+  font-size: 10px;
+}
+.task-saving svg {
+  animation: task-saving-spin 1s linear infinite;
+}
+@keyframes task-saving-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .task-saving svg {
+    animation: none;
+  }
+}

@@ -7,6 +7,8 @@ import { useDebounced } from "../../shared/taskPages";
 import type { Member, Task, JiraUser } from "../../shared/types";
 import "./jira-create.css";
 import { JiraDescription } from "./JiraDescription";
+import { JiraProjectPicker } from "./JiraProjectPicker";
+import { workspaceAccess } from "../../shared/access";
 
 type Option = { id: string; name: string; key?: string; subtask?: boolean };
 type Value = Record<string, unknown>;
@@ -38,7 +40,7 @@ const object = (v: unknown): Value =>
 const formatHours = (v: unknown) => String(v ?? "");
 
 export function JiraIssueEditor({
-  member,
+  member: requestedMember,
   onClose,
   onCreated,
 }: {
@@ -46,9 +48,13 @@ export function JiraIssueEditor({
   onClose: () => void;
   onCreated?: (task: Task) => void;
 }) {
-  const { refresh } = useData();
+  const { refresh, state } = useData();
+  const member = workspaceAccess(state).teamManage
+    ? requestedMember
+    : state.self;
   const [projects, setProjects] = useState<Option[]>([]),
     [types, setTypes] = useState<Option[]>([]);
+  const [projectsLoading, setProjectsLoading] = useState(true);
   const [project, setProject] = useState(""),
     [type, setType] = useState("");
   const [meta, setMeta] = useState<Meta | null>(null),
@@ -67,14 +73,20 @@ export function JiraIssueEditor({
   useEffect(() => {
     const c = new AbortController();
     setLoading(true);
+    setProjectsLoading(true);
     setError("");
     void api<Option[]>("/jira/create/projects", "GET", undefined, c.signal)
-      .then(setProjects)
+      .then((v) => {
+        if (!c.signal.aborted) setProjects(v);
+      })
       .catch((e) => {
         if (!c.signal.aborted) setError(e.message);
       })
       .finally(() => {
-        if (!c.signal.aborted) setLoading(false);
+        if (!c.signal.aborted) {
+          setLoading(false);
+          setProjectsLoading(false);
+        }
       });
     return () => c.abort();
   }, [retry]);
@@ -83,7 +95,10 @@ export function JiraIssueEditor({
     setTypes([]);
     setMeta(null);
     setValues({});
-    if (!project) return;
+    if (!project) {
+      setLoading(false);
+      return;
+    }
     const c = new AbortController();
     setLoading(true);
     setError("");
@@ -94,6 +109,7 @@ export function JiraIssueEditor({
       c.signal,
     )
       .then((v) => {
+        if (c.signal.aborted) return;
         setTypes(v);
         if (!v.length)
           setError(
@@ -122,6 +138,7 @@ export function JiraIssueEditor({
       c.signal,
     )
       .then((v) => {
+        if (c.signal.aborted) return;
         setMeta(v);
         const initial: Value = {};
         for (const f of v.fields)
@@ -181,7 +198,7 @@ export function JiraIssueEditor({
   }
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (busy || !meta || reading) return;
+    if (busy || !meta || !project || !type || reading) return;
     setBusy(true);
     setError("");
     const fields = Object.fromEntries(
@@ -319,22 +336,13 @@ export function JiraIssueEditor({
           </p>
           <fieldset disabled={busy || uncertain} className="jira-fields">
             <div className="jira-context">
-              <label>
-                Проект *
-                <select
-                  aria-label="Проект *"
-                  required
-                  value={project}
-                  onChange={(e) => setProject(e.target.value)}
-                >
-                  <option value="">Выберите проект</option>
-                  {projects.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.key} · {p.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <JiraProjectPicker
+                options={projects}
+                value={project}
+                onChange={setProject}
+                disabled={busy || uncertain}
+                loading={projectsLoading}
+              />
               <label>
                 Тип задачи *
                 <select
@@ -463,7 +471,9 @@ export function JiraIssueEditor({
             </button>
             <button
               className="button primary"
-              disabled={busy || loading || !meta || reading}
+              disabled={
+                busy || loading || !meta || !project || !type || reading
+              }
             >
               <Plus size={16} />
               {busy
