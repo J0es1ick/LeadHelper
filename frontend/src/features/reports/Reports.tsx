@@ -12,6 +12,7 @@ import {
 import { useData } from "../../app/store";
 import { Empty, Source } from "../../shared/ui";
 import { statuses, type Report, type Task } from "../../shared/types";
+import { workspaceAccess } from "../../shared/access";
 export function Reports({ edit }: { edit: (t: Task) => void }) {
   const { state, notify } = useData();
   const [from, setFrom] = useState(weekStart());
@@ -73,7 +74,9 @@ export function Reports({ edit }: { edit: (t: Task) => void }) {
       <div className="page-heading heading-flex">
         <div>
           <div className="eyebrow">ДАННЫЕ ДЛЯ РЕШЕНИЙ</div>
-          <h1>Отчёты команды</h1>
+          <h1>
+            {workspaceAccess(state).teamRead ? "Отчёты команды" : "Мои отчёты"}
+          </h1>
           <p>Понятная картина работы без ручного сбора по сервисам.</p>
         </div>
         <div className="button-row">

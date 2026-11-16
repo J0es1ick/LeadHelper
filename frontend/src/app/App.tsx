@@ -1,3 +1,5 @@
+import { createPortal } from "react-dom";
+import { useNavigation } from "./navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   LayoutDashboard,
@@ -16,10 +18,11 @@ import {
   Command,
   HelpCircle,
   CheckCircle2,
+  AlertTriangle,
   Menu,
   X,
   Plus,
-  Leaf,
+  PanelsTopLeft,
   MessageCircle,
   BookOpen,
   FolderKanban,
@@ -37,19 +40,24 @@ import { Integrations } from "../features/integrations/Integrations";
 import { Settings } from "../features/settings/Settings";
 import { TaskEditor } from "../features/tasks/TaskEditor";
 import { Avatar, Empty, Modal } from "../shared/ui";
-import { dayLabel, dateKey, api, endpoint } from "../shared/api";
+import { api, endpoint } from "../shared/api";
 import type { Page, Task, Message, MailPage } from "../shared/types";
 import { ThemeToggle } from "./theme";
 import { Notifications, useDesktopNotifications } from "./notifications";
+import { groupNotifications } from "./notification-groups";
+import { useCalendarReminders } from "./calendar-reminders";
+import { activeCalendarNotices, calendarNotices } from "./reminder-store";
 import { BitrixWorkspace } from "../features/integrations/BitrixWorkspace";
 import { RemoteWorkspace } from "../features/integrations/RemoteWorkspace";
 import { UpdateNotice } from "./UpdateNotice";
 import { useDebounced, useTaskPage } from "../shared/taskPages";
+import { AnimatedTabs } from "../shared/AnimatedTabs";
+import { pageAllowed, workspaceAccess } from "../shared/access";
 const nav = [
   { id: "dashboard", name: "Обзор", icon: LayoutDashboard },
   { id: "planner", name: "Мой план", icon: CalendarDays },
-  { id: "backlog", name: "Бэклог и задачи", icon: Kanban },
   { id: "projects", name: "Проекты", icon: FolderKanban },
+  { id: "backlog", name: "Бэклог и задачи", icon: Kanban },
   { id: "team", name: "Загрузка команды", icon: Users },
   { id: "mail", name: "Почта", icon: MailIcon },
   { id: "bitrix", name: "Битрикс24", icon: MessageCircle },
@@ -63,7 +71,7 @@ export function App() {
     return (
       <div className="app-loading">
         <div className="brand-mark">
-          <Leaf size={24} />
+          <PanelsTopLeft size={23} />
         </div>
         <h2>LeadHelper</h2>
         <p>Собираем ваше пространство…</p>
@@ -86,8 +94,17 @@ export function App() {
   return <Workspace />;
 }
 function Workspace() {
+  const navigation = useNavigation();
   const { state, toast, notify, error: connectionError } = useData();
   useDesktopNotifications(state.notifications, state.settings.demo);
+  useCalendarReminders();
+  const calendarNotifications = calendarNotices.use();
+  const notifications = groupNotifications([
+    ...(state.notifications || []),
+    ...(!state.settings.demo && state.settings.modules.bitrix
+      ? activeCalendarNotices(calendarNotifications)
+      : []),
+  ]);
   const [page, setPage] = useState<Page>(
     () => (location.hash.slice(1) || "dashboard") as Page,
   );
@@ -100,15 +117,76 @@ function Workspace() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [activity, setActivity] = useState(false);
   useEffect(() => {
+    const open = (event: Event) => {
+      const day = (event as CustomEvent<string>).detail;
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return;
+      location.hash = "planner";
+      setFocusId(day);
+      setFocusRequest((v) => v + 1);
+    };
+    window.addEventListener("leadhelper:calendar-focus", open);
+    return () => window.removeEventListener("leadhelper:calendar-focus", open);
+  }, []);
+  useEffect(() => {
     const open = () => setActivity(true);
     window.addEventListener("leadhelper:notifications", open);
     return () => window.removeEventListener("leadhelper:notifications", open);
   }, []);
   const [guide, setGuide] = useState(false);
   const [sidebar, setSidebar] = useState(false);
+  const [compactNavigation, setCompactNavigation] = useState(
+    () =>
+      matchMedia(
+        navigation === "expanded"
+          ? "(max-width: 1000px)"
+          : "(max-width: 760px)",
+      ).matches,
+  );
+  useEffect(() => {
+    const media = matchMedia(
+      navigation === "expanded" ? "(max-width: 1000px)" : "(max-width: 760px)",
+    );
+    const sync = () => setCompactNavigation(media.matches);
+    sync();
+    media.addEventListener("change", sync);
+    return () => media.removeEventListener("change", sync);
+  }, [navigation]);
   const [focusId, setFocusId] = useState("");
   const [focusRequest, setFocusRequest] = useState(0);
   const searchInput = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (!searchOpen) return;
+    const previous = document.activeElement as HTMLElement | null;
+    searchInput.current?.focus();
+    const container = searchInput.current?.closest(".global-search");
+    const trap = (event: KeyboardEvent) => {
+      if (event.key !== "Tab" || !container) return;
+      const items = Array.from(
+        container.querySelectorAll<HTMLElement>(
+          "input, button:not([disabled])",
+        ),
+      );
+      const first = items[0],
+        last = items[items.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last?.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first?.focus();
+      }
+    };
+    window.addEventListener("keydown", trap);
+    return () => {
+      window.removeEventListener("keydown", trap);
+      if (previous?.isConnected && !previous.closest("[inert]"))
+        previous.focus({ preventScroll: true });
+      else
+        document
+          .querySelector<HTMLElement>(".floating-menu, .mobile-menu")
+          ?.focus({ preventScroll: true });
+    };
+  }, [searchOpen]);
   const navigate = useCallback((next: Page) => {
     location.hash = next;
     setPage(next);
@@ -126,6 +204,7 @@ function Workspace() {
     const key = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key === "k") {
         e.preventDefault();
+        setSidebar(false);
         setSearchOpen(true);
         searchInput.current?.focus();
       }
@@ -139,7 +218,7 @@ function Workspace() {
   }, []);
   const enabled = (p: string) =>
     ["dashboard", "integrations", "settings"].includes(p) ||
-    state.settings.modules[p];
+    (state.settings.modules[p] && pageAllowed(state, p));
   const valid =
     [
       "dashboard",
@@ -156,6 +235,9 @@ function Workspace() {
       "settings",
     ].includes(page) && enabled(page);
   const current = valid ? page : "dashboard";
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }, [current]);
   const editRequest = useRef(0);
   const [taskLoading, setTaskLoading] = useState(false);
   const edit = useCallback(
@@ -189,6 +271,14 @@ function Workspace() {
   const unread =
     state.mailStats?.unread ??
     state.messages.filter((m) => !m.read && m.folder === "inbox").length;
+  // Older servers still expose notices while the counter-capable update is
+  // being activated. The provider count takes precedence, including zero.
+  const bitrixUnread = state.settings.demo
+    ? 0
+    : (state.bitrixCounters?.unread ??
+      (state.notifications || []).filter(
+        (n) => n.provider === "bitrix" && !n.read,
+      ).length);
   const term = search.trim().toLowerCase();
   const taskSearch = useTaskPage(
     { personal: "all", search: useDebounced(term), limit: 5 },
@@ -226,18 +316,148 @@ function Workspace() {
     state.settings.modules.mail,
     state.mailStats?.revision,
   ]);
-  const pageName =
+  const navName = (id: string, name: string) =>
+    !workspaceAccess(state).teamRead
+      ? { backlog: "Мои задачи", reports: "Мои отчёты" }[id] || name
+      : name;
+  const pageName = navName(
+    current,
     nav.find((n) => n.id === current)?.name ||
-    (current === "settings" ? "Настройки" : "Интеграции");
+      (current === "settings" ? "Настройки" : "Интеграции"),
+  );
+  const communication = ["mail", "bitrix", "confluence", "notes"].includes(
+    current,
+  );
+  const management = ["settings", "integrations"].includes(current);
+  const contextTabs = management
+    ? [
+        { id: "integrations", name: "Интеграции" },
+        { id: "settings", name: "Настройки" },
+      ]
+    : nav.filter(
+        (n) =>
+          enabled(n.id) &&
+          (communication
+            ? ["mail", "bitrix", "confluence", "notes"].includes(n.id)
+            : [
+                "dashboard",
+                "planner",
+                "backlog",
+                "projects",
+                "team",
+                "reports",
+              ].includes(n.id)),
+      );
+  const shortNames: Record<string, string> = {
+    planner: "Мой день",
+    backlog: "Задачи",
+    team: "Команда",
+  };
+  const workspaceControls = (
+    <div
+      className={
+        "workspace-tools " +
+        (navigation === "expanded" ? "sidebar-tools" : "topbar-right")
+      }
+    >
+      <button
+        className="icon-button mobile-search-button"
+        aria-label="Открыть поиск"
+        onClick={() => {
+          setSidebar(false);
+          setSearchOpen(true);
+        }}
+      >
+        <Search size={19} />
+      </button>
+
+      <span className={"mode-badge " + (state.settings.demo ? "" : "real")}>
+        <i />
+        {state.settings.demo ? "Деморежим" : "Рабочий режим"}
+      </span>
+      <button
+        className="notification-button"
+        aria-label={
+          "Уведомления" +
+          (notifications.some((n) => !n.read) ? " · есть новые" : "")
+        }
+        onClick={() => {
+          setSidebar(false);
+          setActivity(true);
+        }}
+      >
+        <Bell size={20} />
+        {notifications.some((n) => !n.read) && (
+          <span className="notification-count">
+            {notifications.filter((n) => !n.read).length}
+          </span>
+        )}
+      </button>
+      <ThemeToggle />
+      {navigation === "expanded" && (
+        <button
+          className="icon-button"
+          aria-label="Помощь и возможности"
+          title="Помощь и возможности"
+          onClick={() => {
+            setSidebar(false);
+            setGuide(true);
+          }}
+        >
+          <HelpCircle size={19} />
+        </button>
+      )}
+      {navigation === "rail" && (
+        <button
+          className="profile-avatar"
+          aria-label="Открыть профиль"
+          onClick={() => navigate("settings")}
+        >
+          <Avatar name={state.settings.name} />
+          <span className="topbar-profile-name">
+            {state.settings.name.split(" ")[0]}
+            <small>Моё пространство</small>
+          </span>
+          <ChevronDown size={12} />
+        </button>
+      )}
+    </div>
+  );
   return (
-    <div className="app-shell">
-      <aside className={"sidebar " + (sidebar ? "open" : "")}>
+    <div className={"app-shell navigation-" + navigation}>
+      <div className="ambient-canvas" aria-hidden="true">
+        <span />
+        <span />
+        <span />
+      </div>
+      <a
+        className="skip-link"
+        href="#main-content"
+        onClick={(e) => {
+          e.preventDefault();
+          document.getElementById("main-content")?.focus();
+        }}
+      >
+        Перейти к содержимому
+      </a>
+      <aside
+        id="workspace-sidebar"
+        className={"sidebar " + (sidebar ? "open" : "")}
+        aria-label="Панель навигации"
+        inert={compactNavigation && !sidebar}
+      >
+        <button
+          className="icon-button sidebar-close"
+          aria-label="Закрыть меню"
+          onClick={() => setSidebar(false)}
+        >
+          <X size={18} />
+        </button>
         <a className="brand" href="#dashboard">
           <span className="brand-mark">
-            <Leaf size={24} />
+            <PanelsTopLeft size={23} />
           </span>
-          LeadHelper
-          <span className="brand-dot" />
+          <span className="brand-name">LeadHelper</span>
         </a>
         <button
           className="workspace-picker"
@@ -252,67 +472,106 @@ function Workspace() {
           </span>
           <ChevronDown size={15} />
         </button>
-        <div className="nav-section-label">ПРОСТРАНСТВО</div>
-        <nav>
-          {nav
-            .filter((n) => enabled(n.id))
-            .map((n) => (
-              <button
-                key={n.id}
-                className={"nav-item " + (current === n.id ? "active" : "")}
-                onClick={() => navigate(n.id as Page)}
-              >
-                <n.icon size={19} />
-                <span>{n.name}</span>
-                {n.id === "mail" && unread > 0 && (
-                  <span className="nav-badge">{unread}</span>
-                )}
-                {current === n.id && <i />}
-              </button>
+        <div className="sidebar-scroll">
+          <nav aria-label="Основная навигация">
+            {[
+              {
+                label: "Рабочее пространство",
+                items: [
+                  "dashboard",
+                  "planner",
+                  "projects",
+                  "backlog",
+                  "team",
+                  "reports",
+                ],
+              },
+              {
+                label: "Коммуникации и знания",
+                items: ["mail", "bitrix", "confluence", "notes"],
+              },
+            ].map((group) => (
+              <div className="nav-group" key={group.label}>
+                <div className="nav-section-label">{group.label}</div>
+                {nav
+                  .filter((n) => group.items.includes(n.id) && enabled(n.id))
+                  .map((n) => (
+                    <button
+                      key={n.id}
+                      className={
+                        "nav-item " + (current === n.id ? "active" : "")
+                      }
+                      onClick={() => navigate(n.id as Page)}
+                      aria-label={navName(n.id, n.name)}
+                      title={navName(n.id, n.name)}
+                      aria-current={current === n.id ? "page" : undefined}
+                    >
+                      <n.icon size={19} />
+                      <span>{navName(n.id, n.name)}</span>
+                      {n.id === "mail" && unread > 0 && (
+                        <span className="nav-badge">{unread}</span>
+                      )}
+                      {n.id === "bitrix" && bitrixUnread > 0 && (
+                        <span
+                          className="nav-badge"
+                          aria-label={`Непрочитанных сообщений: ${bitrixUnread}`}
+                          title={`Непрочитанных сообщений: ${bitrixUnread}`}
+                        >
+                          {bitrixUnread > 999 ? "999+" : bitrixUnread}
+                        </span>
+                      )}
+                    </button>
+                  ))}
+              </div>
             ))}
-        </nav>
-        <div className="nav-divider" />
-        <div className="nav-section-label">УПРАВЛЕНИЕ</div>
-        <button
-          className={"nav-item " + (current === "integrations" ? "active" : "")}
-          onClick={() => navigate("integrations")}
-        >
-          <Plug size={19} />
-          <span>Интеграции</span>
-          <span className="tiny-status" />
-        </button>
-        <button
-          className={"nav-item " + (current === "settings" ? "active" : "")}
-          onClick={() => navigate("settings")}
-        >
-          <SettingsIcon size={19} />
-          <span>Настройки</span>
-        </button>
+          </nav>
+          <div className="nav-divider" />
+          <button
+            className={
+              "nav-item " + (current === "integrations" ? "active" : "")
+            }
+            onClick={() => navigate("integrations")}
+            aria-label="Интеграции"
+            title="Интеграции"
+            aria-current={current === "integrations" ? "page" : undefined}
+          >
+            <Plug size={19} />
+            <span>Интеграции</span>
+            <span className="tiny-status" />
+          </button>
+          <button
+            className={"nav-item " + (current === "settings" ? "active" : "")}
+            onClick={() => navigate("settings")}
+            aria-label="Настройки"
+            title="Настройки"
+            aria-current={current === "settings" ? "page" : undefined}
+          >
+            <SettingsIcon size={19} />
+            <span>Настройки</span>
+          </button>
+        </div>
         <div className="sidebar-bottom">
-          <div className="help-card">
-            <span className="help-icon">
-              <HelpCircle size={18} />
-            </span>
-            <strong>
-              Меньше рутины.
-              <br />
-              Больше фокуса.
-            </strong>
-            <p>
-              Ваш рабочий контекст
-              <br />
-              теперь в одном месте.
-            </p>
-            <button onClick={() => setGuide(true)}>
-              Как всё устроено
-              <ArrowUpRight size={15} />
-            </button>
-          </div>
-          <button className="profile" onClick={() => navigate("settings")}>
+          {navigation === "expanded" && workspaceControls}
+          <button
+            className="sidebar-help"
+            onClick={() => setGuide(true)}
+            aria-label="Помощь и возможности"
+            title="Помощь и возможности"
+          >
+            <HelpCircle size={17} />
+            <span>Помощь и возможности</span>
+            <ArrowUpRight size={14} />
+          </button>
+          <button
+            className="profile"
+            onClick={() => navigate("settings")}
+            aria-label="Личное пространство"
+            title={state.settings.name}
+          >
             <Avatar name={state.settings.name} />
             <span>
               <strong>{state.settings.name}</strong>
-              <small>Тимлид · личное пространство</small>
+              <small>Личное пространство</small>
             </span>
             <ChevronDown size={14} />
           </button>
@@ -321,26 +580,135 @@ function Workspace() {
       {sidebar && (
         <button
           className="sidebar-scrim"
-          aria-label="Закрыть меню"
+          aria-label="Свернуть панель навигации"
           onClick={() => setSidebar(false)}
         />
       )}
       <div className="app-body">
-        <header className="topbar">
-          <div className="breadcrumb">
-            <button
-              className="icon-button mobile-menu"
-              onClick={() => setSidebar(!sidebar)}
-              aria-label="Открыть меню"
+        {navigation === "rail" ? (
+          <header className="topbar">
+            <div className="breadcrumb">
+              <button
+                className="icon-button mobile-menu"
+                onClick={() => setSidebar(!sidebar)}
+                aria-label="Открыть меню"
+                aria-expanded={sidebar}
+                aria-controls="workspace-sidebar"
+              >
+                <Menu size={21} />
+              </button>
+              <button
+                className="workspace-identity"
+                onClick={() => navigate("settings")}
+                title={state.settings.workspace}
+              >
+                <strong>
+                  LeadHelper<span className="brand-spark">✦</span>
+                </strong>
+                <span>
+                  {state.settings.workspace}
+                  <ChevronDown size={11} />
+                </span>
+              </button>
+              <strong className="compact-page-name">{pageName}</strong>
+            </div>
+            <AnimatedTabs
+              label="Разделы пространства"
+              activeKey={current}
+              className="workspace-tabs"
             >
-              <Menu size={21} />
-            </button>
-            <span>Пространство</span>
-            <span className="breadcrumb-slash">/</span>
-            <strong>{pageName}</strong>
-          </div>
-          <div className="topbar-right">
-            <div className="global-search">
+              {contextTabs.map((item) => (
+                <button
+                  key={item.id}
+                  onClick={() => navigate(item.id as Page)}
+                  aria-current={current === item.id ? "page" : undefined}
+                >
+                  {shortNames[item.id] || item.name}
+                </button>
+              ))}
+            </AnimatedTabs>
+            {workspaceControls}
+          </header>
+        ) : (
+          <button
+            className="icon-button floating-menu"
+            aria-label="Открыть меню"
+            aria-expanded={sidebar}
+            aria-controls="workspace-sidebar"
+            onClick={() => setSidebar(!sidebar)}
+          >
+            <Menu size={21} />
+          </button>
+        )}
+        <main
+          key={current + JSON.stringify(state.access)}
+          className={"main-content " + (current === "mail" ? "mail-page" : "")}
+          id="main-content"
+          data-page={current}
+          tabIndex={-1}
+        >
+          <UpdateNotice />
+          {connectionError && (
+            <div className="inline-warning" role="status">
+              Не удалось обновить данные. Показана последняя загруженная версия;
+              соединение восстанавливается автоматически.
+            </div>
+          )}
+          {current === "dashboard" && (
+            <Dashboard navigate={navigate} edit={edit} />
+          )}{" "}
+          {current === "backlog" && <Backlog edit={edit} />}{" "}
+          {current === "planner" && (
+            <Planner
+              edit={edit}
+              focusDay={focusId}
+              focusRequest={focusRequest}
+            />
+          )}{" "}
+          {current === "team" && <Team />}{" "}
+          {current === "projects" && <Projects />}{" "}
+          {current === "mail" && <Mail focusId={focusId} />}{" "}
+          {current === "bitrix" && (
+            <BitrixWorkspace focusId={focusId} focusRequest={focusRequest} />
+          )}
+          {current === "confluence" && (
+            <RemoteWorkspace
+              key={current + JSON.stringify(state.access)}
+              provider={current}
+              focusId={focusId}
+            />
+          )}
+          {current === "notes" && <Notes focusId={focusId} />}{" "}
+          {current === "reports" && <Reports edit={edit} />}{" "}
+          {current === "integrations" && <Integrations />}{" "}
+          {current === "settings" && (
+            <Settings
+              key={state.settings.demo ? "demo" : "live"}
+              integrations={() => navigate("integrations")}
+            />
+          )}
+        </main>
+        <footer className="app-footer">
+          <span>
+            LeadHelper <span className="version">0.2.14</span>
+          </span>
+          <span>Создано для осмысленной работы.</span>
+          <button onClick={() => setGuide(true)}>
+            Помощь
+            <ArrowUpRight size={13} />
+          </button>
+        </footer>
+      </div>
+      {searchOpen &&
+        createPortal(
+          <>
+            <button
+              className="search-scrim"
+              tabIndex={-1}
+              aria-label="Закрыть окно поиска"
+              onClick={() => setSearchOpen(false)}
+            />
+            <div className={"global-search " + (searchOpen ? "is-open" : "")}>
               <Search size={17} />
               <input
                 ref={searchInput}
@@ -428,102 +796,9 @@ function Workspace() {
                 </div>
               )}
             </div>
-            <span
-              className={"mode-badge " + (state.settings.demo ? "" : "real")}
-            >
-              <i />
-              {state.settings.demo ? "Деморежим" : "Рабочий режим"}
-            </span>
-            <button
-              className="notification-button"
-              aria-label={
-                "Уведомления" +
-                ((state.notifications || []).some((n) => !n.read)
-                  ? " · есть новые"
-                  : "")
-              }
-              onClick={() => setActivity(true)}
-            >
-              <Bell size={20} />
-              {(state.notifications || []).some((n) => !n.read) && (
-                <span className="notification-count">
-                  {(state.notifications || []).filter((n) => !n.read).length}
-                </span>
-              )}
-            </button>
-            <ThemeToggle />
-            <span className="topbar-divider" />
-            <button
-              className="profile-avatar"
-              aria-label="Открыть профиль"
-              onClick={() => navigate("settings")}
-            >
-              <Avatar name={state.settings.name} />
-            </button>
-          </div>
-        </header>
-        <main
-          className={"main-content " + (current === "mail" ? "mail-page" : "")}
-        >
-          <UpdateNotice />
-          {connectionError && (
-            <div className="inline-warning" role="status">
-              Не удалось обновить данные. Показана последняя загруженная версия;
-              соединение восстанавливается автоматически.
-            </div>
-          )}
-          <div className="page-context">
-            <span>
-              <i className="live-dot" />
-              Ваше пространство готово к работе
-            </span>
-            <span>
-              {dayLabel(dateKey(), {
-                day: "numeric",
-                month: "long",
-                year: "numeric",
-              })}
-            </span>
-          </div>
-          {current === "dashboard" && (
-            <Dashboard navigate={navigate} edit={edit} />
-          )}{" "}
-          {current === "backlog" && <Backlog edit={edit} />}{" "}
-          {current === "planner" && <Planner edit={edit} />}{" "}
-          {current === "team" && <Team />}{" "}
-          {current === "projects" && <Projects />}{" "}
-          {current === "mail" && <Mail focusId={focusId} />}{" "}
-          {current === "bitrix" && (
-            <BitrixWorkspace focusId={focusId} focusRequest={focusRequest} />
-          )}
-          {current === "confluence" && (
-            <RemoteWorkspace
-              key={current}
-              provider={current}
-              focusId={focusId}
-            />
-          )}
-          {current === "notes" && <Notes focusId={focusId} />}{" "}
-          {current === "reports" && <Reports edit={edit} />}{" "}
-          {current === "integrations" && <Integrations />}{" "}
-          {current === "settings" && (
-            <Settings
-              key={state.settings.demo ? "demo" : "live"}
-              integrations={() => navigate("integrations")}
-            />
-          )}
-        </main>
-        <footer className="app-footer">
-          <span>
-            LeadHelper <span className="version">0.2.14</span>
-          </span>
-          <span>Создано для осмысленной работы.</span>
-          <button onClick={() => setGuide(true)}>
-            Помощь
-            <ArrowUpRight size={13} />
-          </button>
-        </footer>
-      </div>
+          </>,
+          document.body,
+        )}
       {taskLoading && (
         <Modal title="Загрузка задачи…" onClose={closeEditor}>
           <p className="pad" role="status">
@@ -541,7 +816,11 @@ function Workspace() {
       )}{" "}
       {toast && (
         <div className={"toast " + (toast.error ? "error" : "")} role="status">
-          <CheckCircle2 size={18} />
+          {toast.error ? (
+            <AlertTriangle size={18} />
+          ) : (
+            <CheckCircle2 size={18} />
+          )}
           {toast.text}
         </div>
       )}
@@ -549,7 +828,13 @@ function Workspace() {
         <Notifications
           close={() => setActivity(false)}
           open={(n) => {
-            navigate(n.provider === "mail" ? "mail" : "bitrix");
+            navigate(
+              n.provider === "calendar"
+                ? "planner"
+                : n.provider === "mail"
+                  ? "mail"
+                  : "bitrix",
+            );
             setFocusId(n.target);
             setFocusRequest((v) => v + 1);
           }}

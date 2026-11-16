@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Plus,
   ChevronLeft,
@@ -24,14 +24,25 @@ import {
   TaskPageFeedback,
 } from "../../shared/taskPages";
 import { eventsForDay } from "./calendar";
+import { PersonalJira } from "./PersonalJira";
 export function Planner({
   edit,
+  focusDay,
+  focusRequest,
 }: {
   edit: (t?: Task, personal?: boolean, date?: string) => void;
+  focusDay?: string;
+  focusRequest?: number;
 }) {
   const { state, act } = useData();
   const [day, setDay] = useState(dateKey());
   const [view, setView] = useState("week");
+  useEffect(() => {
+    if (focusDay && /^\d{4}-\d{2}-\d{2}$/.test(focusDay)) {
+      setDay(focusDay);
+      setView("day");
+    }
+  }, [focusDay, focusRequest]);
   const start = weekStart(day);
   const selectedPage = useTaskPage({
     personal: "true",
@@ -122,135 +133,143 @@ export function Planner({
           </button>
         </div>
       </div>
-      {view === "week" && (
-        <div className="week-grid">
-          {days.map((d) => (
-            <section
-              key={d}
-              className={
-                "day-column " +
-                (d === dateKey() ? "is-today" : "") +
-                " " +
-                (d === day ? "selected" : "")
-              }
-            >
-              <button className="day-heading" onClick={() => setDay(d)}>
-                <span>{dayLabel(d, { weekday: "short" })}</span>
-                <strong>{dayLabel(d, { day: "numeric" })}</strong>
-                {d === dateKey() && <i />}
-              </button>
-              <div className="day-tasks">
-                {eventsForDay(calendar.data?.events || [], d).map((e) => (
-                  <DayEvent event={e} compact key={e.id} />
-                ))}
-                <PersonalDayPreview
-                  day={d}
-                  edit={edit}
-                  select={() => setDay(d)}
-                />
-              </div>
-              <button
-                className="add-day"
-                aria-label={"Добавить задачу " + dayLabel(d)}
-                onClick={() => edit(undefined, true, d)}
+      <div className="planner-content">
+        {view === "week" && (
+          <div className="week-grid">
+            {days.map((d) => (
+              <section
+                key={d}
+                className={
+                  "day-column " +
+                  (d === dateKey() ? "is-today" : "") +
+                  " " +
+                  (d === day ? "selected" : "")
+                }
               >
-                <Plus size={16} />
-              </button>
-            </section>
-          ))}
-        </div>
-      )}
-      <BitrixCalendar day={day} calendar={calendar} />
-      <div className="planner-detail">
-        <section className="panel">
-          <div className="section-heading">
-            <div>
-              <h2>
-                {dayLabel(day, {
-                  weekday: "long",
-                  day: "numeric",
-                  month: "long",
-                })}
-              </h2>
-              <p>{total} задач</p>
-            </div>
-            <span className="small-icon mint">
-              <CalendarDays size={20} />
-            </span>
-          </div>
-          <TaskPageFeedback {...selectedPage} />
-          {selected.length ? (
-            selected.map((t) => (
-              <TaskMini
-                key={t.id}
-                task={t}
-                members={state.members}
-                onClick={() => edit(t)}
-                onToggle={() => toggle(t)}
-              />
-            ))
-          ) : !selectedPage.loading && !selectedPage.error ? (
-            <Empty
-              title="Личных задач пока нет"
-              description="Добавьте одну главную задачу, с которой хотите начать."
-              action={
+                <button className="day-heading" onClick={() => setDay(d)}>
+                  <span>{dayLabel(d, { weekday: "short" })}</span>
+                  <strong>{dayLabel(d, { day: "numeric" })}</strong>
+                  {d === dateKey() && <i />}
+                </button>
+                <div className="day-tasks">
+                  {eventsForDay(calendar.data?.events || [], d).map((e) => (
+                    <DayEvent event={e} compact key={e.id} />
+                  ))}
+                  <PersonalDayPreview
+                    day={d}
+                    edit={edit}
+                    select={() => setDay(d)}
+                  />
+                </div>
                 <button
-                  className="button"
-                  onClick={() => edit(undefined, true, day)}
+                  className="add-day"
+                  aria-label={"Добавить задачу " + dayLabel(d)}
+                  onClick={() => edit(undefined, true, d)}
                 >
                   <Plus size={16} />
-                  Запланировать
                 </button>
-              }
-            />
-          ) : null}
-          <TaskPagination
-            data={selectedPage.data}
-            onPage={selectedPage.setPage}
-          />
-          <button
-            className="add-inline"
-            onClick={() => edit(undefined, true, day)}
-          >
-            <Plus size={17} />
-            Добавить в план
-          </button>
-        </section>
-        <aside className="plan-summary">
-          <CheckCheck size={25} />
-          <h3>
-            {done} из {total}
-          </h3>
-          <p>задач выполнено</p>
-          <div className="progress-line">
-            <span
-              style={{
-                width: (total ? (done / total) * 100 : 0) + "%",
-              }}
-            />
+              </section>
+            ))}
           </div>
-          <div className="plan-tip">
-            Хороший план оставляет место для неожиданного. Не заполняйте
-            задачами весь рабочий день.
-          </div>
-        </aside>
-      </div>
-      <section className="panel">
-        <div className="section-heading">
-          <h2>Без даты · {undatedPage.data?.total ?? "…"}</h2>
+        )}
+        <BitrixCalendar day={day} calendar={calendar} />
+        {state.settings.modules.jira && (
+          <PersonalJira day={day} edit={(task) => edit(task)} />
+        )}
+        <div className="planner-detail">
+          <section className="panel">
+            <div className="section-heading">
+              <div>
+                <h2>
+                  {dayLabel(day, {
+                    weekday: "long",
+                    day: "numeric",
+                    month: "long",
+                  })}
+                </h2>
+                <p>{total} задач</p>
+              </div>
+              <span className="small-icon mint">
+                <CalendarDays size={20} />
+              </span>
+            </div>
+            <TaskPageFeedback {...selectedPage} />
+            {selected.length ? (
+              selected.map((t) => (
+                <TaskMini
+                  key={t.id}
+                  task={t}
+                  members={state.members}
+                  onClick={() => edit(t)}
+                  onToggle={() => toggle(t)}
+                />
+              ))
+            ) : !selectedPage.loading && !selectedPage.error ? (
+              <Empty
+                title="Личных задач пока нет"
+                description="Добавьте одну главную задачу, с которой хотите начать."
+                action={
+                  <button
+                    className="button"
+                    onClick={() => edit(undefined, true, day)}
+                  >
+                    <Plus size={16} />
+                    Запланировать
+                  </button>
+                }
+              />
+            ) : null}
+            <TaskPagination
+              data={selectedPage.data}
+              onPage={selectedPage.setPage}
+            />
+            <button
+              className="add-inline"
+              onClick={() => edit(undefined, true, day)}
+            >
+              <Plus size={17} />
+              Добавить в план
+            </button>
+          </section>
+          <aside className="plan-summary">
+            <CheckCheck size={25} />
+            <h3>
+              {done} из {total}
+            </h3>
+            <p>задач выполнено</p>
+            <div className="progress-line">
+              <span
+                style={{
+                  width: (total ? (done / total) * 100 : 0) + "%",
+                }}
+              />
+            </div>
+            <div className="plan-tip">
+              Хороший план оставляет место для неожиданного. Не заполняйте
+              задачами весь рабочий день.
+            </div>
+          </aside>
         </div>
-        <TaskPageFeedback {...undatedPage} />
-        {undatedPage.data?.items.map((t) => (
-          <TaskMini
-            key={t.id}
-            task={t}
-            members={state.members}
-            onClick={() => edit(t)}
-            onToggle={() => toggle(t)}
+        <section className="panel">
+          <div className="section-heading">
+            <h2>Без даты · {undatedPage.data?.total ?? "…"}</h2>
+          </div>
+          <TaskPageFeedback {...undatedPage} />
+          {undatedPage.data?.items.map((t) => (
+            <TaskMini
+              key={t.id}
+              task={t}
+              members={state.members}
+              onClick={() => edit(t)}
+              onToggle={() => toggle(t)}
+            />
+          ))}
+          <TaskPagination
+            data={undatedPage.data}
+            onPage={undatedPage.setPage}
           />
-        ))}
-        <TaskPagination data={undatedPage.data} onPage={undatedPage.setPage} />
-      </section>
+        </section>
+      </div>
     </>
   );
 }

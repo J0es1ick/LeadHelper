@@ -1,12 +1,10 @@
+import { useState, type CSSProperties } from "react";
 import {
   ArrowUpRight,
-  CheckCheck,
   Clock3,
   Flag,
   Mail,
   Plus,
-  ArrowRight,
-  Sun,
   CalendarDays,
   AlertCircle,
   StickyNote,
@@ -19,17 +17,11 @@ import {
   endpoint,
   weekStart,
   shiftDay,
-  plural,
 } from "../../shared/api";
-import {
-  Avatar,
-  Empty,
-  SectionHead,
-  Source,
-  TaskMini,
-  ViewLink,
-} from "../../shared/ui";
-import type { Page, Task } from "../../shared/types";
+import { Avatar, Empty, SectionHead, Source, ViewLink } from "../../shared/ui";
+import { workspaceAccess } from "../../shared/access";
+import { statuses } from "../../shared/types";
+import type { Page, Task, Member } from "../../shared/types";
 export function Dashboard({
   navigate,
   edit,
@@ -39,7 +31,8 @@ export function Dashboard({
 }) {
   const { state, act } = useData();
   const { tasks, members, messages, settings, notes } = state;
-  const currentMembers = members.filter((m) => !m.inactive);
+  const access = workspaceAccess(state);
+  const currentMembers = members.filter((m) => !m.inactive && !m.isSelf);
   const today = dateKey();
   const team = tasks.filter((t) => !t.personal);
   const active = team.filter((t) => t.status !== "done");
@@ -52,7 +45,29 @@ export function Dashboard({
   const overdueCount = metrics?.overdue || 0;
   const personalTotal = metrics?.personalTotal || 0,
     personalDone = metrics?.personalDone || 0;
-  const personalActive = personalTotal - personalDone;
+  const statusSummary = [
+    { id: "backlog", label: "Бэклог", count: metrics?.statuses.backlog || 0 },
+    { id: "todo", label: "К выполнению", count: metrics?.statuses.todo || 0 },
+    {
+      id: "progress",
+      label: "В работе",
+      count: metrics?.statuses.progress || 0,
+    },
+    {
+      id: "review",
+      label: "На проверке",
+      count: metrics?.statuses.review || 0,
+    },
+  ];
+  const hour = new Date().getHours();
+  const greeting =
+    hour < 6
+      ? "Доброй ночи"
+      : hour < 12
+        ? "Доброе утро"
+        : hour < 18
+          ? "Добрый день"
+          : "Добрый вечер";
   const personal = tasks.filter((t) => t.personal && t.plannedDate === today);
   const unread =
     state.mailStats?.unread ??
@@ -78,210 +93,236 @@ export function Dashboard({
     ).catch(() => {});
   return (
     <>
-      <div className="page-heading">
-        <div className="eyebrow">ВАШ РАБОЧИЙ ОБЗОР</div>
-        <h1>
-          Всё важное. В одном месте<span className="green">.</span>
-        </h1>
-        <p>Команда, планы и рабочий контекст — под рукой.</p>
-      </div>
-      <div className="dashboard-grid">
-        <section className="welcome-card">
-          <div>
-            <div className="welcome-kicker">
-              <Sun size={16} />
-              {dayLabel(today, {
-                weekday: "long",
-                day: "numeric",
-                month: "long",
-              })}
-            </div>
-            <h2>Хорошего дня, {settings.name.split(" ")[0]}.</h2>
-            <p>
-              {personalActive ? (
-                <>
-                  В личном плане —{" "}
-                  <strong>
-                    {personalActive}{" "}
-                    {plural(personalActive, "задача", "задачи", "задач")}
-                  </strong>
-                  .<br />
-                  Начните с главного, остальное уже собрано здесь.
-                </>
-              ) : (
-                <>
-                  Есть время расставить приоритеты.
-                  <br />
-                  Добавьте важные задачи в план на сегодня.
-                </>
-              )}
-            </p>
-            {settings.modules.planner && (
-              <button
-                className="button hero-button"
-                onClick={() => navigate("planner")}
-              >
-                Мой план на день
-                <ArrowRight size={16} />
-              </button>
-            )}
-          </div>
-          <div className="hero-art" aria-hidden="true">
-            <div className="orbit orbit-one" />
-            <div className="orbit orbit-two" />
-            <div className="hero-tile tile-back">
-              <CheckCheck size={30} />
-            </div>
-            <div className="hero-tile tile-front">
-              <span className="tiny-line" />
-              <span className="tile-check">✓</span>
-              <span className="tiny-line short" />
-              <span className="tiny-line" />
-            </div>
-            <div className="hero-dot" />
-          </div>
-        </section>
-        <section className="focus-card">
-          <div className="card-label">
-            <span className="small-icon amber">
-              <Flag size={17} />
-            </span>
-            Требует внимания
-          </div>
-          <h2>
-            {overdueCount
-              ? `Просрочено задач: ${overdueCount}`
-              : "Все сроки под контролем"}
-          </h2>
-          <p>
-            {overdueCount
-              ? "Проверьте блокеры и договоритесь с командой о новых сроках."
-              : "Сейчас нет просроченных задач команды. Можно сосредоточиться на плане."}
-          </p>
+      <div className="page-heading heading-flex dashboard-heading">
+        <div>
+          <div className="eyebrow">Ваш рабочий ритм</div>
+          <h1>
+            {greeting}, {settings.name.split(" ")[0]}
+            <span className="greeting-dot">.</span>
+          </h1>
+          <p>Всё важное — в одном пространстве.</p>
+        </div>
+        <div className="dashboard-heading-actions">
+          <span className="date-chip">
+            <CalendarDays size={16} />
+            {dayLabel(today, { day: "numeric", month: "long" })}
+          </span>
           {settings.modules.backlog && (
-            <button className="text-button" onClick={() => navigate("backlog")}>
-              Перейти в бэклог
-              <ArrowUpRight size={16} />
+            <button className="button primary" onClick={() => edit()}>
+              <Plus size={17} />
+              Новая задача
             </button>
           )}
-        </section>
+        </div>
       </div>
-      <div className="stats-grid">
-        {[
-          {
-            label: "Задач в работе",
-            value:
-              (metrics?.statuses.progress || 0) +
-              (metrics?.statuses.review || 0),
-            detail: `${activeCount} открытых задач`,
-            icon: Clock3,
-            color: "mint",
-            page: "backlog",
-            module: "backlog",
-          },
-          {
-            label: "Завершено задач",
-            value: doneCount,
-            detail: "В текущем пространстве",
-            icon: CheckCheck,
-            color: "purple",
-            page: "backlog",
-            module: "backlog",
-          },
-          {
-            label: "Загрузка команды",
-            value: actualMissing ? "—" : percent + "%",
-            detail: actualMissing
-              ? "Списания Jira ещё не загружены"
-              : `${actual ? "Факт Jira: " : "План: "}${hours.toLocaleString("ru-RU", { maximumFractionDigits: 2 })} из ${totalCapacity} ч на неделю`,
-            icon: CalendarDays,
-            color: "blue",
-            page: "team",
-            module: "team",
-          },
-          {
-            label: "Непрочитанных писем",
-            value: unread,
-            detail: "Во входящих",
-            icon: Mail,
-            color: "amber",
-            page: "mail",
-            module: "mail",
-          },
-        ]
-          .filter((x) => settings.modules[x.module])
-          .map((item) => (
-            <button
-              className="stat-card"
-              key={item.label}
-              onClick={() => navigate(item.page as Page)}
-            >
-              <div className="stat-top">
-                <span>{item.label}</span>
-                <span className={"small-icon " + item.color}>
-                  <item.icon size={18} />
+      <div className="overview-grid">
+        {settings.modules.backlog && (
+          <section className="overview-lead">
+            <div className="overview-card-heading">
+              <span>
+                <span className="glass-symbol">
+                  <Clock3 size={17} />
                 </span>
+                {access.teamRead ? "Задачи команды" : "Мои задачи"}
+              </span>
+              <button
+                className="round-link"
+                aria-label="Открыть бэклог"
+                onClick={() => navigate("backlog")}
+              >
+                <ArrowUpRight size={20} />
+              </button>
+            </div>
+            <div className="lead-orbits" aria-hidden="true">
+              <i />
+              <i />
+              <i />
+            </div>
+            <div className="overview-total">
+              <strong>{activeCount.toLocaleString("ru-RU")}</strong>
+              <span>
+                открытых
+                <br />
+                задач
+              </span>
+            </div>
+            <div className="overview-stages">
+              <div>
+                <span>В работе</span>
+                <strong>
+                  {(
+                    (metrics?.statuses.progress || 0) +
+                    (metrics?.statuses.review || 0)
+                  ).toLocaleString("ru-RU")}
+                </strong>
               </div>
-              <strong>{item.value}</strong>
-              <div className="stat-bottom">
-                {item.detail}
-                <ArrowUpRight size={15} />
+              <div>
+                <span>К выполнению</span>
+                <strong>
+                  {(metrics?.statuses.todo || 0).toLocaleString("ru-RU")}
+                </strong>
               </div>
+              <div>
+                <span>Завершено</span>
+                <strong>{doneCount.toLocaleString("ru-RU")}</strong>
+              </div>
+            </div>
+            <div className="overview-lead-footer">
+              <div className="avatar-stack">
+                {currentMembers.slice(0, 4).map((m) => (
+                  <Avatar key={m.id} member={m} size="small" />
+                ))}
+              </div>
+              <span>
+                {access.teamRead
+                  ? `${currentMembers.length} в команде`
+                  : "Моё рабочее пространство"}
+              </span>
+              <span className="lead-footer-note">Общий прогресс</span>
+            </div>
+          </section>
+        )}
+        <div className="overview-signals">
+          {settings.modules.backlog && (
+            <button
+              className="signal-card signal-attention"
+              onClick={() => navigate("backlog")}
+            >
+              <div>
+                <span>Требует внимания</span>
+                <Flag size={17} />
+              </div>
+              <strong>{overdueCount.toLocaleString("ru-RU")}</strong>
+              <footer>
+                <span>
+                  {overdueCount
+                    ? "Задач с прошедшим сроком"
+                    : "Все сроки под контролем"}
+                </span>
+                <ArrowUpRight size={17} />
+              </footer>
             </button>
-          ))}
+          )}
+          {settings.modules.mail && (
+            <button
+              className="signal-card signal-mail"
+              onClick={() => navigate("mail")}
+            >
+              <div>
+                <span>Входящие</span>
+                <Mail size={17} />
+              </div>
+              <strong>{unread.toLocaleString("ru-RU")}</strong>
+              <footer>
+                <span>{unread ? "Писем ждут прочтения" : "Всё прочитано"}</span>
+                <ArrowUpRight size={17} />
+              </footer>
+            </button>
+          )}
+        </div>
+        {settings.modules.team && access.teamRead && (
+          <section className="overview-capacity glass-card">
+            <div className="overview-card-heading">
+              <h2>Ресурс команды</h2>
+              <span className="period-label">Эта неделя</span>
+            </div>
+            <p className="capacity-caption">
+              {dayLabel(start)} — {dayLabel(end)} ·{" "}
+              {actual ? "Факт Jira" : "План"}
+            </p>
+            <div className="capacity-visual">
+              <div
+                className="capacity-ring"
+                role="img"
+                aria-label={
+                  actualMissing
+                    ? "Списания Jira ещё не загружены"
+                    : "Загрузка команды: " + percent + "%"
+                }
+              >
+                <svg viewBox="0 0 160 160" aria-hidden="true">
+                  <circle className="ring-guide" cx="80" cy="80" r="73" />
+                  <circle className="ring-track" cx="80" cy="80" r="61" />
+                  <circle
+                    className="ring-value"
+                    cx="80"
+                    cy="80"
+                    r="61"
+                    pathLength="100"
+                    strokeDasharray={
+                      Math.min(100, Math.max(0, percent)) + " 100"
+                    }
+                  />
+                </svg>
+                <div>
+                  <strong>{actualMissing ? "—" : percent + "%"}</strong>
+                  <span>{actual ? "учтено" : "запланировано"}</span>
+                </div>
+              </div>
+              <div className="capacity-numbers">
+                <div>
+                  <i />
+                  <strong>
+                    {actualMissing
+                      ? "—"
+                      : hours.toLocaleString("ru-RU", {
+                          maximumFractionDigits: 2,
+                        })}
+                    <small> ч</small>
+                  </strong>
+                  <span>{actual ? "Списано в Jira" : "В плане команды"}</span>
+                </div>
+                <div>
+                  <i />
+                  <strong>
+                    {totalCapacity}
+                    <small> ч</small>
+                  </strong>
+                  <span>Доступно на неделю</span>
+                </div>
+              </div>
+            </div>
+            <button
+              className="capacity-footer"
+              onClick={() => navigate("team")}
+            >
+              Открыть загрузку
+              <ArrowUpRight size={17} />
+            </button>
+          </section>
+        )}
       </div>
+      {settings.modules.backlog && (
+        <section className="workflow-ribbon" aria-label="Статусы задач">
+          <span className="workflow-label">Движение задач</span>
+          {statusSummary.map((s) => (
+            <div className={"workflow-stage stage-" + s.id} key={s.id}>
+              <i />
+              <span>{s.label}</span>
+              <strong>{s.count.toLocaleString("ru-RU")}</strong>
+              <div
+                className="workflow-fill"
+                style={
+                  {
+                    "--stage-progress": activeCount ? s.count / activeCount : 0,
+                  } as CSSProperties
+                }
+              />
+            </div>
+          ))}
+        </section>
+      )}
       <div className="dashboard-columns">
         <div className="dashboard-main">
           {settings.modules.backlog && (
-            <section className="panel">
-              <SectionHead
-                title="В фокусе команды"
-                subtitle="Высокие приоритеты и ближайшие сроки"
-                action={
-                  <ViewLink onClick={() => navigate("backlog")}>
-                    Все задачи
-                  </ViewLink>
-                }
-              />
-              <div className="compact-table-head">
-                <span>ЗАДАЧА</span>
-                <span>СРОК / ИСПОЛНИТЕЛЬ</span>
-              </div>
-              {active.length ? (
-                active
-                  .slice()
-                  .sort((a, b) =>
-                    (a.dueDate || "9999").localeCompare(b.dueDate || "9999"),
-                  )
-                  .slice(0, 5)
-                  .map((t) => (
-                    <TaskMini
-                      key={t.id}
-                      task={t}
-                      members={members}
-                      onClick={() => edit(t)}
-                    />
-                  ))
-              ) : (
-                <Empty
-                  title="Пока нет задач"
-                  action={
-                    <button className="button" onClick={() => edit()}>
-                      Создать первую
-                    </button>
-                  }
-                />
-              )}
-              <div className="panel-foot">
-                <span className="live-dot" />
-                Данные из подключённых модулей
-                {settings.demo && (
-                  <span className="subtle"> · демонстрация</span>
-                )}
-              </div>
-            </section>
+            <TaskSpotlight
+              tasks={active}
+              members={members}
+              edit={edit}
+              navigate={navigate}
+            />
           )}
-          {settings.modules.team && (
+          {settings.modules.team && access.teamRead && (
             <section className="panel">
               <SectionHead
                 title="Пульс команды"
@@ -462,5 +503,101 @@ export function Dashboard({
         </div>
       </div>
     </>
+  );
+}
+
+function TaskSpotlight({
+  tasks,
+  members,
+  edit,
+  navigate,
+}: {
+  tasks: Task[];
+  members: Member[];
+  edit: (task?: Task) => void;
+  navigate: (page: Page) => void;
+}) {
+  const [selected, setSelected] = useState("");
+  const items = tasks
+    .slice()
+    .sort((a, b) => (a.dueDate || "9999").localeCompare(b.dueDate || "9999"))
+    .slice(0, 5);
+  const task = items.find((t) => t.id === selected) || items[0];
+  const member = members.find((m) => m.id === task?.assigneeId);
+  return (
+    <section className="task-spotlight">
+      <div className="spotlight-heading">
+        <div>
+          <span className="eyebrow">Ближайшие сроки</span>
+          <h2>В фокусе</h2>
+        </div>
+        <button className="spotlight-link" onClick={() => navigate("backlog")}>
+          Все задачи <ArrowUpRight size={16} />
+        </button>
+      </div>
+      {!task ? (
+        <Empty
+          title="Пока нет открытых задач"
+          action={
+            <button className="button" onClick={() => edit()}>
+              Создать задачу
+            </button>
+          }
+        />
+      ) : (
+        <div className="spotlight-content">
+          <div className="spotlight-list" aria-label="Задачи в фокусе">
+            {items.map((t) => (
+              <button
+                key={t.id}
+                className={
+                  "spotlight-item " + (t.id === task.id ? "selected" : "")
+                }
+                aria-pressed={t.id === task.id}
+                onClick={() => setSelected(t.id)}
+              >
+                <span className={"status-dot " + t.status} />
+                <span>
+                  <strong>{t.title}</strong>
+                  <small>
+                    {t.externalId || t.project || "Локальная задача"}
+                  </small>
+                </span>
+                <ArrowUpRight size={14} />
+              </button>
+            ))}
+          </div>
+          <article className="spotlight-detail" key={task.id}>
+            <div className="spotlight-detail-meta">
+              <span>{task.externalId || task.project || "Задача команды"}</span>
+              <span className="spotlight-status">{statuses[task.status]}</span>
+            </div>
+            <h3>{task.title}</h3>
+            <div className="spotlight-facts">
+              <div>
+                <span>Исполнитель</span>
+                <strong>{member?.name || "Не назначен"}</strong>
+              </div>
+              <div>
+                <span>Срок</span>
+                <strong>
+                  {task.dueDate ? dayLabel(task.dueDate) : "Не задан"}
+                </strong>
+              </div>
+              <div>
+                <span>Оценка</span>
+                <strong>{task.estimate ? task.estimate + " ч" : "—"}</strong>
+              </div>
+            </div>
+            <footer>
+              {member ? <Avatar member={member} size="small" /> : <span />}
+              <button onClick={() => edit(task)}>
+                Открыть задачу <ArrowUpRight size={16} />
+              </button>
+            </footer>
+          </article>
+        </div>
+      )}
+    </section>
   );
 }

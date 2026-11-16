@@ -17,7 +17,11 @@ import { useData } from "../../app/store";
 import { api } from "../../shared/api";
 import type { Settings as Config } from "../../shared/types";
 import { ThemeChooser } from "../../app/theme";
+import { AccentChooser } from "../../app/accent";
+import { NavigationChooser } from "../../app/navigation";
 import { NotificationSettings } from "../../app/notifications";
+import { CalendarReminderSettings } from "../../app/calendar-reminders";
+import { RoleSettings } from "./RoleSettings";
 const modules = [
   {
     id: "projects",
@@ -102,10 +106,14 @@ export function Settings({ integrations }: { integrations: () => void }) {
       <div className="page-heading">
         <div className="eyebrow">ПОД ВАШ РИТМ РАБОТЫ</div>
         <h1>Настройки пространства</h1>
-        <p>Оставьте только то, что помогает вашей команде.</p>
+        <p>Настройте роль, разделы и оформление под свою работу.</p>
       </div>
       <form className="settings-layout" onSubmit={save}>
         <div>
+          <RoleSettings
+            value={form.access}
+            change={(access) => setForm({ ...form, access })}
+          />
           <section className="panel settings-section">
             <h2>Профиль и пространство</h2>
             <p>Эти данные используются в интерфейсе и локальных черновиках.</p>
@@ -173,12 +181,17 @@ export function Settings({ integrations }: { integrations: () => void }) {
           </section>
           <section className="panel settings-section">
             <h2>Оформление</h2>
-            <p>Тема применяется сразу и сохраняется в этом браузере.</p>
+            <p>
+              Все изменения применяются сразу и сохраняются в этом браузере.
+            </p>
             <ThemeChooser />
+            <NavigationChooser />
+            <AccentChooser />
           </section>
           <section className="panel settings-section">
             <h2>Оповещения</h2>
             <NotificationSettings />
+            <CalendarReminderSettings />
           </section>
           <section className="panel settings-section">
             <h2>Функциональные модули</h2>
@@ -300,8 +313,9 @@ export function Settings({ integrations }: { integrations: () => void }) {
             <ShieldCheck size={21} />
             <h3>Локальное пространство</h3>
             <p>
-              Контур рассчитан на одного пользователя на этом компьютере. Перед
-              общим доступом потребуется добавить авторизацию и роли.
+              Это ваше личное пространство с собственными подключениями и
+              профилем работы. Для общей установки команды потребуется отдельный
+              вход и разделение учётных записей.
             </p>
           </section>
           <button className="button primary save-settings" disabled={busy}>
