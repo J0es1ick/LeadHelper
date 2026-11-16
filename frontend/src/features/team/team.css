@@ -5,6 +5,47 @@
   padding: 22px 24px;
   margin-bottom: 24px;
 }
+.capacity-table.table-wrap .team-department-row > td {
+  padding: 0;
+  position: static;
+  background: var(--surface-soft);
+  border-bottom: 1px solid var(--line);
+}
+.team-department-toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 52px;
+  padding: 12px 18px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+  text-align: left;
+}
+.team-department-toggle:hover {
+  background: var(--accent-soft);
+}
+.team-department-toggle strong {
+  font-size: 13px;
+}
+.team-department-toggle > span {
+  color: var(--muted);
+  font-size: 11px;
+}
+.team-department-toggle > svg {
+  flex-shrink: 0;
+  color: var(--accent-strong);
+  transition: transform 180ms ease;
+}
+.team-department-toggle > svg.collapsed {
+  transform: rotate(-90deg);
+}
+.team-department-toggle .team-department-total {
+  margin-left: 12px;
+  font-variant-numeric: tabular-nums;
+}
 .team-day-cell {
   padding: 5px !important;
   min-width: 140px;
@@ -498,6 +539,9 @@ label.team-auto-toggle {
   border-radius: 10px;
   padding: 17px 22px;
   margin-top: 20px;
+}
+.team-access-notice {
+  margin-bottom: 20px;
 }
 .team-archive summary {
   cursor: pointer;

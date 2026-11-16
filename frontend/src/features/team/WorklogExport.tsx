@@ -25,7 +25,7 @@ export function WorklogExport({
   close: () => void;
 }) {
   const { state } = useData();
-  const members = state.members.filter((m) => !m.inactive);
+  const members = state.members.filter((m) => !m.inactive && !m.isSelf);
   const [options, setOptions] = useState<PeriodOptions>({
     from: week,
     to: shiftDay(week, 6),
@@ -442,7 +442,15 @@ export function WorklogExport({
           <button className="button" onClick={close}>
             Закрыть
           </button>
-          {status?.state === "ready" && <button className="button" disabled={downloading} onClick={() => void start()}>Обновить данные</button>}
+          {status?.state === "ready" && (
+            <button
+              className="button"
+              disabled={downloading}
+              onClick={() => void start()}
+            >
+              Обновить данные
+            </button>
+          )}
           {status?.state === "running" ? (
             <button className="button" onClick={() => void cancel()}>
               Отменить загрузку

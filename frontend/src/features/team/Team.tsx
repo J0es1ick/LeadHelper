@@ -1,7 +1,9 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { poll, unchanged } from "../../shared/live";
 import {
   ChevronLeft,
+  ChevronDown,
+  FolderTree,
   ChevronRight,
   Plus,
   Settings2,
@@ -27,16 +29,60 @@ import { JiraIssueEditor } from "../integrations/JiraIssueEditor";
 import { WorklogDay, useWorklogs, hoursText } from "./Worklogs";
 import { WorklogExport } from "./WorklogExport";
 import "./team.css";
+import { groupTeam, teamRows } from "./department-groups";
+import { workspaceAccess } from "../../shared/access";
 export function Team() {
   const { state, act } = useData();
-  const members = state.members.filter((m) => !m.inactive);
+  const access = workspaceAccess(state);
+  const members = state.members.filter((m) => !m.inactive && !m.isSelf);
   const archived = state.members.filter((m) => m.inactive);
+  const groups = useMemo(
+    () =>
+      groupTeam(
+        state.members.filter((m) => !m.inactive && !m.isSelf),
+        state.teamSync?.roots,
+      ),
+    [state.members, state.teamSync?.roots],
+  );
+  const collapseKey =
+    "leadhelper.team.departments:" +
+    (state.settings.demo
+      ? "demo"
+      : state.teamSync?.accountId || state.settings.email);
+  const [collapsedState, setCollapsedState] = useState<{
+    key: string;
+    ids: string[];
+  }>({ key: "", ids: [] });
+  useEffect(() => {
+    let ids: string[] = [];
+    try {
+      const value = JSON.parse(localStorage.getItem(collapseKey) || "[]");
+      if (Array.isArray(value))
+        ids = value.filter((id) => typeof id === "string");
+    } catch {}
+    setCollapsedState({ key: collapseKey, ids });
+  }, [collapseKey]);
+  const collapsed = new Set(
+    collapsedState.key === collapseKey ? collapsedState.ids : [],
+  );
+  function toggleDepartment(id: string) {
+    const next = new Set(collapsed);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    const ids = [...next];
+    setCollapsedState({ key: collapseKey, ids });
+    try {
+      localStorage.setItem(collapseKey, JSON.stringify(ids));
+    } catch {}
+  }
   const [week, setWeek] = useState(weekStart());
   const [member, setMember] = useState<Partial<Member> | null>(null);
   const [busy, setBusy] = useState(false);
   const days = Array.from({ length: 7 }, (_, i) => shiftDay(week, i));
   const [manualPlan, setPlan] = useState<TeamWeekPlan>({ cells: [] });
-  const [actual, setActual] = useState(!!state.taskMetrics?.worklogAvailable);
+  const [actual, setActual] = useState(
+    !access.teamManage || !!state.taskMetrics?.worklogAvailable,
+  );
   const [createJira, setCreateJira] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
   const [worklogDay, setWorklogDay] = useState<{
@@ -173,18 +219,27 @@ export function Team() {
               Создать в Jira
             </button>
           )}
-          <button
-            className="button"
-            onClick={() =>
-              setMember({ name: "", role: "Developer", capacity: 40 })
-            }
-          >
-            <Plus size={17} />
-            Участник
-          </button>
+          {access.teamManage && (
+            <button
+              className="button"
+              onClick={() =>
+                setMember({ name: "", role: "Developer", capacity: 40 })
+              }
+            >
+              <Plus size={17} />
+              Участник
+            </button>
+          )}
         </div>
       </div>
-      <TeamSource />
+      {access.teamManage ? (
+        <TeamSource />
+      ) : (
+        <div className="info-strip team-access-notice">
+          Просмотр часов команды. Руководители исключены из списаний и итогов.
+          Свои часы доступны в «Мой план».
+        </div>
+      )}
       {exportOpen && (
         <WorklogExport week={week} close={() => setExportOpen(false)} />
       )}
@@ -319,7 +374,60 @@ export function Team() {
               </tr>
             </thead>
             <tbody>
-              {members.map((m) => {
+              {teamRows(groups, collapsed).map((row) => {
+                if (row.kind === "department") {
+                  const { group, depth } = row;
+                  const total = group.allMembers.reduce(
+                    (n, m) => n + hours(m.id),
+                    0,
+                  );
+                  const capacity = group.allMembers.reduce(
+                    (n, m) => n + m.capacity,
+                    0,
+                  );
+                  return (
+                    <tr
+                      key={"department:" + group.id}
+                      className="team-department-row"
+                    >
+                      <td colSpan={8}>
+                        <button
+                          type="button"
+                          className="team-department-toggle"
+                          aria-expanded={!collapsed.has(group.id)}
+                          aria-label={`${collapsed.has(group.id) ? "Развернуть" : "Свернуть"} отдел ${group.name}`}
+                          onClick={() => toggleDepartment(group.id)}
+                          style={{ paddingLeft: 18 + depth * 20 }}
+                        >
+                          <ChevronDown
+                            size={16}
+                            className={
+                              collapsed.has(group.id) ? "collapsed" : ""
+                            }
+                          />
+                          <FolderTree size={17} />
+                          <strong>{group.name}</strong>
+                          <span>
+                            {group.allMembers.length}{" "}
+                            {plural(
+                              group.allMembers.length,
+                              "участник",
+                              "участника",
+                              "участников",
+                            )}
+                          </span>
+                          <span className="team-department-total">
+                            {actual && !worklogs.data.syncedAt
+                              ? "—"
+                              : hoursText(total)}{" "}
+                            / {capacity} ч
+                          </span>
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                }
+                const m = row.member;
                 const h = hours(m.id);
                 return (
                   <tr key={m.id}>
@@ -340,6 +448,7 @@ export function Team() {
                         </div>
                         <button
                           className="icon-button"
+                          disabled={!access.teamManage}
                           aria-label={"Настроить " + m.name}
                           onClick={() => setMember(m)}
                         >
@@ -408,7 +517,8 @@ export function Team() {
                             onClick={() =>
                               actual
                                 ? setWorklogDay({ member: m, date: d })
-                                : setDayPlan({ member: m, date: d })
+                                : access.teamManage &&
+                                  setDayPlan({ member: m, date: d })
                             }
                           >
                             {cell?.count ? (
@@ -557,10 +667,14 @@ export function Team() {
           key={worklogDay.member.id + worklogDay.date}
           {...worklogDay}
           onClose={() => setWorklogDay(null)}
-          onPlan={() => {
-            setDayPlan(worklogDay);
-            setWorklogDay(null);
-          }}
+          onPlan={
+            access.teamManage
+              ? () => {
+                  setDayPlan(worklogDay);
+                  setWorklogDay(null);
+                }
+              : undefined
+          }
         />
       )}
       {member && (

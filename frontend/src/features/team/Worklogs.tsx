@@ -5,6 +5,8 @@ import { Modal, Empty } from "../../shared/ui";
 import { TaskPagination } from "../../shared/taskPages";
 import { JiraIssueEditor } from "../integrations/JiraIssueEditor";
 import type { Member } from "../../shared/types";
+import { useData } from "../../app/store";
+import { workspaceAccess } from "../../shared/access";
 
 export type WorklogWeek = {
   cells: {
@@ -111,8 +113,12 @@ export function WorklogDay({
   member: Member;
   date: string;
   onClose: () => void;
-  onPlan: () => void;
+  onPlan?: () => void;
 }) {
+  const { state } = useData();
+  const writable =
+    workspaceAccess(state).teamManage ||
+    workspaceAccess(state).selfId === member.id;
   const [page, setPage] = useState(1),
     [data, setData] = useState<WorklogPage | null>(null),
     [error, setError] = useState(""),
@@ -164,14 +170,18 @@ export function WorklogDay({
           Фактически записанное время по автору списания. Даты — по Москве.
           Создание задачи не добавляет списанные часы.
         </p>
-        <div className="jira-heading-actions">
-          <button className="button small" onClick={() => setCreate(true)}>
-            Создать задачу в Jira
-          </button>
-          <button className="button small" onClick={onPlan}>
-            Планировать этот день
-          </button>
-        </div>
+        {writable && (
+          <div className="jira-heading-actions">
+            <button className="button small" onClick={() => setCreate(true)}>
+              Создать задачу в Jira
+            </button>
+            {onPlan && (
+              <button className="button small" onClick={onPlan}>
+                Планировать этот день
+              </button>
+            )}
+          </div>
+        )}
         {error && (
           <div role="alert" className="inline-warning">
             {error}

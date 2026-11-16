@@ -5,6 +5,7 @@ import { api, endpoint } from "../../shared/api";
 import { Modal } from "../../shared/ui";
 import type { Member } from "../../shared/types";
 import "./jira-team.css";
+import { workspaceAccess } from "../../shared/access";
 
 type JiraUser = { id: string; login: string; name: string; email?: string };
 type TeamStatus = {
@@ -60,11 +61,17 @@ export function JiraTeamMapping() {
     >
       <div className="jira-team-heading">
         <div>
-          <h2>Команда и исполнители Jira</h2>
+          <h2>
+            {workspaceAccess(state).teamRead
+              ? "Команда и исполнители Jira"
+              : "Мой аккаунт Jira"}
+          </h2>
           <p>
             {status?.scope === "jql"
               ? "Включена собственная выборка JQL. Чтобы использовать команду, смените режим в настройках Jira."
-              : "Загружаются только задачи действующих сотрудников из Битрикса, из любых доступных проектов."}
+              : workspaceAccess(state).teamRead
+                ? "Загружаются задачи команды и ваши собственные из доступных проектов."
+                : "Загружаются только ваши задачи. Аккаунт определяется по подключению Jira."}
           </p>
         </div>
         <span className="count-badge">
@@ -115,13 +122,17 @@ export function JiraTeamMapping() {
                       "Не сопоставлен"
                     )}
                   </div>
-                  <button
-                    className="button small"
-                    onClick={() => setSelected(m)}
-                    aria-label={"Выбрать пользователя Jira для " + m.name}
-                  >
-                    {linked ? "Изменить" : "Выбрать"}
-                  </button>
+                  {m.isSelf ? (
+                    <span className="muted">Мой аккаунт</span>
+                  ) : (
+                    <button
+                      className="button small"
+                      onClick={() => setSelected(m)}
+                      aria-label={"Выбрать пользователя Jira для " + m.name}
+                    >
+                      {linked ? "Изменить" : "Выбрать"}
+                    </button>
+                  )}
                 </div>
               );
             })}
