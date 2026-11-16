@@ -49,6 +49,27 @@ export default function DocxPreview({
   }, [url]);
   useEffect(() => {
     if (!ready) return;
+    const sendTheme = () =>
+      frame.current?.contentWindow?.postMessage(
+        {
+          type: "leadhelper:docx:theme",
+          theme:
+            document.documentElement.dataset.theme === "dark"
+              ? "dark"
+              : "light",
+        },
+        "*",
+      );
+    sendTheme();
+    const observer = new MutationObserver(sendTheme);
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-theme"],
+    });
+    return () => observer.disconnect();
+  }, [ready]);
+  useEffect(() => {
+    if (!ready) return;
     const abort = new AbortController();
     const content = new URL(url, location.origin);
     content.searchParams.set("format", "docx");

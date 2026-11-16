@@ -3,6 +3,9 @@ import { poll, unchanged } from "../../shared/live";
 import {
   Archive,
   ChevronLeft,
+  ChevronDown,
+  CircleCheck,
+  AlertCircle,
   ChevronRight,
   FileUp,
   Inbox,
@@ -246,36 +249,58 @@ export function Mail({ focusId }: { focusId?: string }) {
           Демонстрационная почта. Письма остаются внутри LeadHelper.
         </div>
       ) : (
-        <details className="mail-sync-panel">
+        <details
+          className={
+            "mail-sync-panel mail-connection-card " +
+            (state.mailSync?.state === "error" ? "has-error" : "")
+          }
+        >
           <summary>
-            <strong>
-              {state.mailSync?.state === "syncing"
-                ? "Получаем почту…"
-                : state.mailSync?.state === "error"
-                  ? "Есть ошибка синхронизации"
-                  : state.mailConnection?.configured
-                    ? "Почта подключена"
-                    : "Ожидаем подключения почты"}
-            </strong>{" "}
-            · {state.mailConnection?.email || state.settings.email}
+            <span className="mail-connection-icon">
+              {state.mailSync?.state === "syncing" ? (
+                <RefreshCw size={18} className="spin" />
+              ) : state.mailSync?.state === "error" ? (
+                <AlertCircle size={18} />
+              ) : state.mailConnection?.configured ? (
+                <CircleCheck size={18} />
+              ) : (
+                <MailIcon size={18} />
+              )}
+            </span>
+            <span className="mail-connection-label">
+              <strong>
+                {state.mailSync?.state === "syncing"
+                  ? "Получаем почту…"
+                  : state.mailSync?.state === "error"
+                    ? "Есть ошибка синхронизации"
+                    : state.mailConnection?.configured
+                      ? "Почта подключена"
+                      : "Ожидаем подключения почты"}
+              </strong>
+              <span>{state.mailConnection?.email || state.settings.email}</span>
+            </span>
+            <span className="mail-connection-more">Подробности</span>
+            <ChevronDown size={16} className="mail-connection-chevron" />
           </summary>
-          <p>
-            {state.mailSync?.error ||
-              "Почта проверяется автоматически, в том числе после простоя компьютера."}
-          </p>
-          {state.mailSync?.lastSuccessAt && (
+          <div className="mail-connection-details">
+            <p>
+              {state.mailSync?.error ||
+                "Почта проверяется автоматически, в том числе после простоя компьютера."}
+            </p>
+            {state.mailSync?.lastSuccessAt && (
+              <small>
+                Последняя проверка:{" "}
+                {new Date(state.mailSync.lastSuccessAt).toLocaleString("ru-RU")}
+              </small>
+            )}
             <small>
-              Последняя проверка:{" "}
-              {new Date(state.mailSync.lastSuccessAt).toLocaleString("ru-RU")}
+              Отметки и перемещения сохраняются локально.{" "}
+              {state.mailConnection?.sendConfigured
+                ? "Отправка через SMTP подключена."
+                : "Отправка пока не подключена."}{" "}
+              <a href="#integrations">Настройки подключения</a>
             </small>
-          )}
-          <small>
-            Отметки и перемещения сохраняются локально.{" "}
-            {state.mailConnection?.sendConfigured
-              ? "Отправка через SMTP подключена."
-              : "Отправка пока не подключена."}{" "}
-            <a href="#integrations">Настройки подключения</a>
-          </small>
+          </div>
         </details>
       )}
       <div className="mail-layout">

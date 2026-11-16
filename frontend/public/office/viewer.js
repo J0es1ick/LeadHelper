@@ -88,6 +88,9 @@
   addEventListener("message", (event) => {
     if (event.source !== parent) return;
     const data = event.data;
+    if (data?.type === "leadhelper:docx:theme")
+      document.documentElement.dataset.theme =
+        data.theme === "dark" ? "dark" : "light";
     if (data?.type === "leadhelper:docx:hello") post("ready");
     if (
       data?.type === "leadhelper:docx:load" &&

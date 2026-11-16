@@ -423,3 +423,77 @@
   display: block;
   margin-top: 8px;
 }
+.mail-sync-panel.mail-connection-card {
+  margin: 0 0 22px;
+  padding: 0;
+  border-radius: 18px;
+  overflow: hidden;
+}
+.mail-connection-card > summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 72px;
+  padding: 14px 20px;
+  list-style: none;
+}
+.mail-connection-card > summary::-webkit-details-marker {
+  display: none;
+}
+.mail-connection-icon {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+.mail-connection-label {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.mail-connection-label strong {
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 550;
+}
+.mail-connection-label > span {
+  color: var(--muted);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.mail-connection-more {
+  font-size: 11px;
+  color: var(--muted);
+}
+.mail-connection-chevron {
+  flex-shrink: 0;
+  transition: transform 180ms ease;
+}
+.mail-connection-card[open] .mail-connection-chevron {
+  transform: rotate(180deg);
+}
+.mail-connection-details {
+  margin: 0 20px;
+  padding: 14px 0 18px;
+  border-top: 1px solid var(--line);
+}
+.mail-connection-details > p {
+  margin: 0 0 8px;
+}
+.mail-connection-card.has-error .mail-connection-icon {
+  color: var(--danger);
+}
+@media (max-width: 500px) {
+  .mail-connection-card > summary {
+    padding: 12px 14px;
+  }
+  .mail-connection-more {
+    display: none;
+  }
+}
