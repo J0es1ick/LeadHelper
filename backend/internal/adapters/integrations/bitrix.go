@@ -431,7 +431,7 @@ func (b *Bitrix) Calendar(ctx context.Context, from, to string) (domain.Calendar
 		if title == "" {
 			title = "Занято · закрытое событие"
 		}
-		out.Events = append(out.Events, domain.CalendarEvent{ID: id, Title: title, Start: start, End: end, AllDay: allDay, Busy: str(v["ACCESSIBILITY"]) != "free", Tentative: str(v["ACCESSIBILITY"]) == "quest" || str(d["MEETING_STATUS"]) == "Q", Location: str(d["LOCATION"]), Description: str(d["DESCRIPTION"]), URL: b.base() + "/company/personal/user/" + user + "/calendar/?EVENT_ID=" + url.QueryEscape(str(v["ID"]))})
+		out.Events = append(out.Events, domain.CalendarEvent{ID: id, EventID: str(v["ID"]), AccountID: b.AccountID(), MeetingStatus: str(d["MEETING_STATUS"]), Title: title, Start: start, End: end, AllDay: allDay, Busy: str(v["ACCESSIBILITY"]) != "free", Tentative: str(v["ACCESSIBILITY"]) == "quest" || str(d["MEETING_STATUS"]) == "Q", Location: str(d["LOCATION"]), Description: str(d["DESCRIPTION"]), URL: b.calendarEventURL(user, str(v["ID"]))})
 	}
 	sort.Slice(out.Events, func(i, j int) bool { return out.Events[i].Start.Before(out.Events[j].Start) })
 	return out, nil

@@ -265,6 +265,9 @@ export interface RemotePage {
   next?: string;
 }
 export interface CalendarEvent {
+  eventId?: string;
+  accountId?: string;
+  meetingStatus?: string;
   id: string;
   title: string;
   start: string;
@@ -275,6 +278,14 @@ export interface CalendarEvent {
   location?: string;
   description?: string;
   url: string;
+}
+export interface CalendarDetail extends CalendarEvent {
+  organizer?: string;
+  recurring: boolean;
+  canRespond: boolean;
+  attendees: { id: string; name: string; status: string; self: boolean }[];
+  attendeeCount: number;
+  warning?: string;
 }
 export interface CalendarPage {
   events: CalendarEvent[];

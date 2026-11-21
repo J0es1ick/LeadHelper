@@ -81,16 +81,38 @@ type ChatCounters struct {
 }
 type RemoteQuery struct{ Kind, ID, Search, Cursor, Status, Department string }
 type CalendarEvent struct {
-	ID          string    `json:"id"`
-	Title       string    `json:"title"`
-	Start       time.Time `json:"start"`
-	End         time.Time `json:"end"`
-	AllDay      bool      `json:"allDay"`
-	Busy        bool      `json:"busy"`
-	Tentative   bool      `json:"tentative"`
-	Location    string    `json:"location,omitempty"`
-	Description string    `json:"description,omitempty"`
-	URL         string    `json:"url"`
+	EventID       string    `json:"eventId,omitempty"`
+	AccountID     string    `json:"accountId,omitempty"`
+	MeetingStatus string    `json:"meetingStatus,omitempty"`
+	ID            string    `json:"id"`
+	Title         string    `json:"title"`
+	Start         time.Time `json:"start"`
+	End           time.Time `json:"end"`
+	AllDay        bool      `json:"allDay"`
+	Busy          bool      `json:"busy"`
+	Tentative     bool      `json:"tentative"`
+	Location      string    `json:"location,omitempty"`
+	Description   string    `json:"description,omitempty"`
+	URL           string    `json:"url"`
+}
+type CalendarAttendee struct {
+	ID     string `json:"id"`
+	Name   string `json:"name"`
+	Status string `json:"status"`
+	Self   bool   `json:"self"`
+}
+type CalendarDetail struct {
+	CalendarEvent
+	Organizer     string             `json:"organizer,omitempty"`
+	Recurring     bool               `json:"recurring"`
+	CanRespond    bool               `json:"canRespond"`
+	Attendees     []CalendarAttendee `json:"attendees"`
+	AttendeeCount int                `json:"attendeeCount"`
+	Warning       string             `json:"warning,omitempty"`
+}
+type CalendarResponse struct {
+	AccountID string `json:"accountId"`
+	Status    string `json:"status"`
 }
 type CalendarPage struct {
 	Events    []CalendarEvent `json:"events"`

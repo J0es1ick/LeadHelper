@@ -6,6 +6,7 @@ import {
   BellRing,
   CalendarDays,
   Clock3,
+  ChevronRight,
   MapPin,
   RefreshCw,
 } from "lucide-react";
@@ -13,6 +14,7 @@ import { api, dayLabel, shiftDay } from "../../shared/api";
 import { useData } from "../../app/store";
 import type { CalendarPage, CalendarEvent } from "../../shared/types";
 import { clock, eventsForDay, occupiedMinutes } from "./calendar";
+import { CalendarEventDetails } from "./CalendarEventDetails";
 
 export function useBitrixCalendar(from: string, to: string) {
   const { state } = useData();
@@ -23,6 +25,11 @@ export function useBitrixCalendar(from: string, to: string) {
   const loaded = useRef("");
   const enabled = state.settings.modules.bitrix;
   const demo = state.settings.demo;
+  useEffect(() => {
+    const update = () => setReload((n) => n + 1);
+    window.addEventListener("leadhelper:calendar-updated", update);
+    return () => window.removeEventListener("leadhelper:calendar-updated", update);
+  }, []);
   useEffect(() => {
     if (!enabled) {
       setData(null);
@@ -111,6 +118,7 @@ export function DayEvent({
   event: CalendarEvent;
   compact?: boolean;
 }) {
+  const [opened, setOpened] = useState<CalendarEvent | null>(null);
   const label = e.allDay ? "Весь день" : clock(e.start) + "–" + clock(e.end);
   const body = (
     <>
@@ -131,34 +139,23 @@ export function DayEvent({
       )}
     </>
   );
-  return e.url ? (
-    <a
+  return <>
+    <button
+      type="button"
       className={
         "calendar-event " +
         (e.tentative ? "tentative " : "") +
         (e.busy ? "busy" : "free") +
         (compact ? " compact" : "")
       }
-      href={e.url}
-      target="_blank"
-      rel="noreferrer"
-      title="Открыть событие в Битрикс24"
+      onClick={() => setOpened(e)}
+      title="Подробности встречи"
     >
       {body}
-      {!compact && <ArrowUpRight size={15} />}
-    </a>
-  ) : (
-    <div
-      className={
-        "calendar-event " +
-        (e.tentative ? "tentative " : "") +
-        (e.busy ? "busy" : "free") +
-        (compact ? " compact" : "")
-      }
-    >
-      {body}
-    </div>
-  );
+      {!compact && <ChevronRight size={15} />}
+    </button>
+    {opened && <CalendarEventDetails event={opened} close={() => setOpened(null)} />}
+  </>;
 }
 export function BitrixCalendar({
   day,

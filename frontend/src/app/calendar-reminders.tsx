@@ -46,6 +46,12 @@ function desktopReminder(notice: CalendarNotice) {
 // calendar snapshot may schedule alerts, so offline/deleted events do not fire.
 export function useCalendarReminders() {
   const { state, notify } = useData();
+  const [calendarRevision, setCalendarRevision] = useState(0);
+  useEffect(() => {
+    const update = () => setCalendarRevision((n) => n + 1);
+    window.addEventListener("leadhelper:calendar-updated", update);
+    return () => window.removeEventListener("leadhelper:calendar-updated", update);
+  }, []);
   const preferences = reminderSettings.use();
   const enabled =
     preferences.enabled &&
@@ -149,6 +155,7 @@ export function useCalendarReminders() {
     };
   }, [
     enabled,
+    calendarRevision,
     preferences,
     state.settings.email,
     state.teamSync?.accountId,

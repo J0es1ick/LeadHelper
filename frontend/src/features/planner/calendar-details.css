@@ -1,0 +1,28 @@
+.calendar-event { width: 100%; text-align: left; font: inherit; cursor: pointer; }
+.calendar-event:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.calendar-detail { padding: 24px; display: flex; flex-direction: column; gap: 22px; }
+.calendar-detail-heading { display: flex; align-items: flex-start; gap: 16px; }
+.calendar-detail-heading h3 { margin: 0 0 10px; font-size: 21px; line-height: 1.4; overflow-wrap: anywhere; }
+.calendar-detail-icon { padding: 14px; border-radius: 18px; background: var(--accent-soft); color: var(--accent-strong); display: inline-flex; }
+.calendar-response-status { display: inline-flex; font-size: 12px; padding: 5px 10px; border-radius: 20px; background: var(--surface-soft); color: var(--muted); }
+.calendar-response-status.status-Y { color: var(--accent-strong); background: var(--accent-soft); }
+.calendar-detail-meta { display: flex; gap: 12px; align-items: flex-start; color: var(--muted); }
+.calendar-detail-meta > div { display: flex; flex-direction: column; gap: 5px; }
+.calendar-detail-meta strong { color: var(--text); font-weight: 500; }
+.calendar-detail-meta svg { flex: none; margin-top: 2px; }
+.calendar-description, .calendar-attendees { border-top: 1px solid var(--line); padding-top: 18px; }
+.calendar-detail h4 { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; }
+.calendar-description-content { line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; }
+.calendar-description-content table { max-width: 100%; }
+.calendar-description-content a, .calendar-detail-meta a { color: var(--accent-strong); }
+.calendar-attendees ul { list-style: none; margin: 0; padding: 0; max-height: 220px; overflow-y: auto; display: grid; gap: 12px; }
+.calendar-attendees li { display: flex; align-items: center; gap: 12px; }
+.calendar-attendees li > span:not(.avatar) { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 0; }
+.calendar-attendees .avatar { flex: 0 0 34px; width: 34px; height: 34px; }
+.calendar-attendees small, .calendar-organizer { color: var(--muted); }
+.calendar-detail p { margin: 0; }
+.calendar-detail-error, .calendar-series-note { padding: 12px 16px; border: 1px solid var(--line); background: var(--surface-soft); border-radius: 12px; font-size: 13px; line-height: 1.6; }
+.calendar-detail-actions { display: flex; flex-wrap: wrap; gap: 10px; border-top: 1px solid var(--line); padding-top: 20px; }
+.calendar-detail-actions > :first-child { margin-right: auto; }
+@media (max-width: 600px) { .calendar-detail { padding: 18px; } .calendar-detail-actions .button { flex: 1 1 auto; } }
+

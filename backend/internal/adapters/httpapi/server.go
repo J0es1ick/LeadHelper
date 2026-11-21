@@ -97,6 +97,18 @@ func New(s *application.Service, static string) http.Handler {
 		v, e := s.BitrixProfile(r.Context(), r.PathValue("id"))
 		respond(w, v, e)
 	})
+	mux.HandleFunc("GET /api/calendar/events/{id}", func(w http.ResponseWriter, r *http.Request) {
+		v, e := s.CalendarDetail(r.Context(), r.PathValue("id"))
+		respond(w, v, e)
+	})
+	mux.HandleFunc("PATCH /api/calendar/events/{id}/response", func(w http.ResponseWriter, r *http.Request) {
+		var response domain.CalendarResponse
+		if !decode(w, r, &response) {
+			return
+		}
+		v, e := s.RespondCalendar(r.Context(), r.PathValue("id"), response)
+		respond(w, v, e)
+	})
 	mux.HandleFunc("POST /api/bitrix/chats/{id}/messages", func(w http.ResponseWriter, r *http.Request) {
 		var v domain.ChatMessage
 		if !decode(w, r, &v) {

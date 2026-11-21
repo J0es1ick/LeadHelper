@@ -212,6 +212,12 @@ func (p LiveBitrix) FetchTeam(ctx context.Context) (domain.TeamSnapshot, error) 
 func (p LiveBitrix) Calendar(ctx context.Context, from, to string) (domain.CalendarPage, error) {
 	return p.Hub.bitrix().Calendar(ctx, from, to)
 }
+func (p LiveBitrix) CalendarDetail(ctx context.Context, id string) (domain.CalendarDetail, error) {
+	return p.Hub.bitrix().CalendarDetail(ctx, id)
+}
+func (p LiveBitrix) RespondCalendar(ctx context.Context, id, status string) (domain.CalendarDetail, error) {
+	return p.Hub.bitrix().RespondCalendar(ctx, id, status)
+}
 func (p LiveBitrix) SendChat(ctx context.Context, id, text string) error {
 	return p.Hub.bitrix().SendChat(ctx, id, text)
 }
