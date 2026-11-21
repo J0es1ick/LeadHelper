@@ -625,8 +625,12 @@
   gap: 12px;
   margin-bottom: 20px;
 }
-.bx-news-post header > div {
-  flex: 1;
+.bx-news-post .bx-news-author {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .bx-news-post header strong {
   display: block;
@@ -640,6 +644,8 @@
 }
 .bx-news-post header > svg {
   color: var(--muted);
+  margin-left: auto;
+  flex-shrink: 0;
 }
 .bx-news-post h2 {
   font-size: 20px;

@@ -1,0 +1,31 @@
+.bx-profile-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  min-width: 0;
+  text-align: left;
+  color: inherit;
+  font: inherit;
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.bx-profile-trigger:hover strong, .bx-profile-trigger:hover .bx-profile-name { text-decoration: underline; }
+.bx-dialog-header .bx-profile-trigger { flex: 1; gap: 12px; }
+.bx-profile-trigger .bx-profile-heading { display: grid; gap: 4px; min-width: 0; }
+.bx-profile-heading .bx-profile-name { font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bx-profile-card { display: grid; gap: 20px; padding: 24px; }
+.bx-profile-card > header { display: flex; align-items: center; gap: 14px; }
+.bx-profile-card > header .avatar { width: 56px; height: 56px; flex-shrink: 0; font-size: 18px; }
+.bx-profile-card h3, .bx-profile-card h4 { margin: 0; overflow-wrap: anywhere; }
+.bx-profile-card p { color: var(--muted); margin: 5px 0; }
+.bx-profile-card > .button { justify-self: start; }
+.bx-profile-card section { padding-top: 16px; border-top: 1px solid var(--line); }
+.bx-profile-card dl { display: grid; gap: 12px; margin: 14px 0 0; }
+.bx-profile-card dl > div { display: grid; grid-template-columns: minmax(90px, 35%) 1fr; gap: 12px; }
+.bx-profile-card dt { color: var(--muted); }
+.bx-profile-card dd { display: grid; gap: 4px; margin: 0; white-space: pre-wrap; }
+.bx-profile-card dt, .bx-profile-card dd { min-width: 0; overflow-wrap: anywhere; }
+.bx-profile-card dd a { color: var(--accent-strong); }

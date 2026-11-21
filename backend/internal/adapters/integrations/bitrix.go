@@ -242,6 +242,9 @@ func (b *Bitrix) Browse(ctx context.Context, q domain.RemoteQuery) (domain.Remot
 			files := b.messageFiles(m, res.Files)
 			out.Items = append(out.Items, domain.RemoteItem{ID: str(m["id"]), Title: author, AvatarURL: avatars[str(m["author_id"])], System: author == "Системное сообщение", Text: messageFileText(str(m["text"]), files), Date: providerTime(str(m["date"])), Kind: "message", Own: str(m["author_id"]) == b.userID(), Attachments: files, Cards: b.messageCards(m), References: b.messageReferences(str(m["text"]))})
 			out.Items[len(out.Items)-1].ReplyTo = b.messageReply(m, q.ID)
+			if authorID := str(m["author_id"]); bitrixFileID.MatchString(authorID) {
+				out.Items[len(out.Items)-1].AuthorID = authorID
+			}
 			if forward := obj(m["forward"]); bitrixFileID.MatchString(str(forward["id"])) {
 				out.Items[len(out.Items)-1].Forwarded = true
 				out.Items[len(out.Items)-1].ForwardAuthor = names[str(forward["userId"])]

@@ -128,6 +128,23 @@ func (s *Service) Browse(ctx context.Context, provider string, q domain.RemoteQu
 	}
 	return out, nil
 }
+func (s *Service) BitrixProfile(ctx context.Context, id string) (domain.BitrixProfile, error) {
+	if err := s.workspaceEnabled(ctx, "bitrix"); err != nil {
+		return domain.BitrixProfile{}, err
+	}
+	provider, ok := s.bitrix.(interface {
+		UserProfile(context.Context, string) (domain.BitrixProfile, error)
+	})
+	if !ok || !s.bitrix.Configured() {
+		return domain.BitrixProfile{}, invalid("Подключите Битрикс24, чтобы открыть профиль")
+	}
+	profile, err := provider.UserProfile(ctx, id)
+	if err != nil {
+		return domain.BitrixProfile{}, invalid(err.Error())
+	}
+	return profile, nil
+}
+
 func (s *Service) Calendar(ctx context.Context, from, to string) (domain.CalendarPage, error) {
 	if e := s.workspaceEnabled(ctx, "bitrix"); e != nil {
 		return domain.CalendarPage{}, e

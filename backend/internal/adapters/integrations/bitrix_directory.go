@@ -187,7 +187,7 @@ func (b *Bitrix) departments(ctx context.Context) (domain.RemotePage, error) {
 	return out, nil
 }
 func (b *Bitrix) news(ctx context.Context, q domain.RemoteQuery) (domain.RemotePage, error) {
-	out := domain.RemotePage{Items: []domain.RemoteItem{}}
+	out := domain.RemotePage{AccountID: b.AccountID(), Items: []domain.RemoteItem{}}
 	last, e := remoteStart(q.Cursor)
 	if e != nil {
 		return out, e
@@ -241,16 +241,16 @@ func (b *Bitrix) news(ctx context.Context, q domain.RemoteQuery) (domain.RemoteP
 		seen[str(r["ID"])] = true
 		author := str(r["AUTHOR_ID"])
 		authors = append(authors, author)
-		out.Items = append(out.Items, domain.RemoteItem{ID: strconv.Itoa(id), Title: str(r["TITLE"]), Text: str(r["DETAIL_TEXT"]), Author: author, Date: providerTime(str(r["DATE_PUBLISH"])), Kind: "news", URL: b.base() + "/company/personal/user/" + author + "/blog/" + strconv.Itoa(id) + "/"})
+		out.Items = append(out.Items, domain.RemoteItem{ID: strconv.Itoa(id), Title: str(r["TITLE"]), Text: str(r["DETAIL_TEXT"]), AuthorID: author, Date: providerTime(str(r["DATE_PUBLISH"])), Kind: "news", URL: b.base() + "/company/personal/user/" + author + "/blog/" + strconv.Itoa(id) + "/"})
 	}
 	people, _ := b.userProfiles(ctx, authors)
 	for i := range out.Items {
-		person := people[out.Items[i].Author]
+		person := people[out.Items[i].AuthorID]
 		out.Items[i].AvatarURL = person.AvatarURL
 		if name := person.Title; name != "" {
 			out.Items[i].Author = name
-		} else if out.Items[i].Author != "" {
-			out.Items[i].Author = fmt.Sprintf("Сотрудник %s", out.Items[i].Author)
+		} else if out.Items[i].AuthorID != "" {
+			out.Items[i].Author = fmt.Sprintf("Сотрудник %s", out.Items[i].AuthorID)
 		}
 	}
 	sort.SliceStable(out.Items, func(i, j int) bool {

@@ -194,6 +194,10 @@ func (p LiveJira) FetchTeamTasks(ctx context.Context, members []domain.Member) (
 
 type LiveBitrix struct{ Hub *Hub }
 
+func (p LiveBitrix) UserProfile(ctx context.Context, id string) (domain.BitrixProfile, error) {
+	return p.Hub.bitrix().UserProfile(ctx, id)
+}
+
 func (p LiveBitrix) Configured() bool  { return p.Hub.bitrix().Configured() }
 func (p LiveBitrix) AccountID() string { return p.Hub.bitrix().AccountID() }
 func (p LiveBitrix) ChatCounters(ctx context.Context) (domain.ChatCounters, error) {

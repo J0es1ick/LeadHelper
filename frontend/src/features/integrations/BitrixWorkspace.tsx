@@ -33,6 +33,7 @@ import { poll, unchanged } from "../../shared/live";
 import { Avatar, Empty } from "../../shared/ui";
 import { AnimatedTabs } from "../../shared/AnimatedTabs";
 import { BitrixText } from "./BitrixText";
+import { BitrixProfile, isUserID, type ProfileTarget } from "./BitrixProfile";
 import type { RemoteItem, RemotePage } from "../../shared/types";
 import { dayKey, dayLabel } from "../mail/dates";
 import {
@@ -621,6 +622,10 @@ function ChatDialog({
 }) {
   const { notify } = useData();
   const fileInput = useRef<HTMLInputElement>(null);
+  const [profile, setProfile] = useState<ProfileTarget | null>(null);
+  function openProfile(id: string, name: string, avatarUrl?: string) {
+    setProfile({ id, name, avatarUrl, portalUrl: item.url });
+  }
   const textInput = useRef<HTMLTextAreaElement>(null);
   const sendLock = useRef(false);
   const dragDepth = useRef(0);
@@ -885,11 +890,21 @@ function ChatDialog({
         >
           <ArrowLeft size={19} />
         </button>
-        <Avatar name={item.title} src={item.avatarUrl} />
-        <div>
-          <h2>{item.title}</h2>
-          <small>Битрикс24 · рабочий диалог</small>
-        </div>
+        {isUserID(item.id) ? (
+          <button type="button" className="bx-profile-trigger" aria-label={"Профиль: " + item.title}
+            onClick={() => openProfile(item.id, item.title, item.avatarUrl)}>
+            <Avatar name={item.title} src={item.avatarUrl} />
+            <span className="bx-profile-heading">
+              <span className="bx-profile-name">{item.title}</span>
+              <small>Профиль сотрудника</small>
+            </span>
+          </button>
+        ) : (
+          <>
+            <Avatar name={item.title} src={item.avatarUrl} />
+            <div><h2>{item.title}</h2><small>Битрикс24 · рабочий диалог</small></div>
+          </>
+        )}
         <button
           className="icon-button"
           title="Выбрать сообщения"
@@ -1038,8 +1053,18 @@ function ChatDialog({
                         onChange={() => toggleMessage(m)}
                       />
                     )}
-                    <Avatar name={m.title} src={m.avatarUrl} size="small" />
-                    <strong>{m.own ? "Вы" : m.title}</strong>
+                    {isUserID(m.authorId) ? (
+                      <button type="button" className="bx-profile-trigger" aria-label={"Профиль: " + m.title}
+                        onClick={() => openProfile(m.authorId!, m.title, m.avatarUrl)}>
+                        <Avatar name={m.title} src={m.avatarUrl} size="small" />
+                        <strong>{m.own ? "Вы" : m.title}</strong>
+                      </button>
+                    ) : (
+                      <>
+                        <Avatar name={m.title} src={m.avatarUrl} size="small" />
+                        <strong>{m.own ? "Вы" : m.title}</strong>
+                      </>
+                    )}
                     {/^[1-9][0-9]*$/.test(m.id) && (
                       <span className="bx-message-actions">
                         <button
@@ -1280,11 +1305,13 @@ function ChatDialog({
           }}
         />
       )}
+      {profile && <BitrixProfile target={profile} account={account} close={() => setProfile(null)} />}
     </div>
   );
 }
 function News({ refresh }: { refresh: number }) {
   const result = useRemote("news", {}, refresh);
+  const [profile, setProfile] = useState<(ProfileTarget & { account?: string }) | null>(null);
   return (
     <section className="bx-feed">
       <div className="bx-section-title">
@@ -1295,7 +1322,9 @@ function News({ refresh }: { refresh: number }) {
       </div>
       <LoadState result={result} />
       {!result.loading &&
-        result.data.items.map((item) => <NewsPost key={item.id} item={item} />)}
+        result.data.items.map((item) => (
+          <NewsPost key={item.id} item={item} onProfile={(target) => setProfile({ ...target, account: result.data.accountId })} />
+        ))}
       {!result.loading && !result.error && !result.data.items.length && (
         <Empty
           title={
@@ -1306,31 +1335,41 @@ function News({ refresh }: { refresh: number }) {
         />
       )}
       <Pages result={result} label="Лента" />
+      {profile && <BitrixProfile target={profile} account={profile.account} close={() => setProfile(null)} />}
     </section>
   );
 }
-function NewsPost({ item }: { item: RemoteItem }) {
+function NewsPost({ item, onProfile }: { item: RemoteItem; onProfile: (target: ProfileTarget) => void }) {
   const [expanded, setExpanded] = useState(false);
   const text = plainRemoteText(item.text);
   const long = text.length > 1000;
+  // Older servers include the author ID only in the canonical blog post URL.
+  const authorId = item.authorId ?? item.url?.match(/^https:\/\/[^/?#]+\/company\/personal\/user\/(\d+)\/blog\/\d+\/?$/)?.[1];
+  const name = item.author || (isUserID(authorId) ? "Сотрудник" : "Новости компании");
+  const byline = (
+    <>
+      <Avatar name={name} src={item.avatarUrl} />
+      <span>
+        <strong>{name}</strong>
+        {validDate(item.date) && (
+          <time dateTime={item.date}>
+            {new Date(item.date!).toLocaleString("ru-RU", {
+              day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit",
+            })}
+          </time>
+        )}
+      </span>
+    </>
+  );
   return (
     <article className="bx-news-post">
       <header>
-        <Avatar name={item.author || "Команда"} src={item.avatarUrl} />
-        <div>
-          <strong>{item.author || "Новости компании"}</strong>
-          <time>
-            {validDate(item.date)
-              ? new Date(item.date!).toLocaleString("ru-RU", {
-                  day: "numeric",
-                  month: "long",
-                  year: "numeric",
-                  hour: "2-digit",
-                  minute: "2-digit",
-                })
-              : ""}
-          </time>
-        </div>
+        {isUserID(authorId) ? (
+          <button type="button" className="bx-news-author bx-profile-trigger" aria-label={"Профиль: " + name}
+            onClick={() => onProfile({ id: authorId, name, avatarUrl: item.avatarUrl, portalUrl: item.url })}>
+            {byline}
+          </button>
+        ) : <div className="bx-news-author">{byline}</div>}
         <Newspaper size={18} />
       </header>
       {item.title && <h2>{item.title}</h2>}
@@ -1373,6 +1412,10 @@ function People({
   setDepartment: (id: string) => void;
 }) {
   const [status, setStatus] = useState("active");
+  const [profile, setProfile] = useState<ProfileTarget | null>(null);
+  function openProfile(person: RemoteItem) {
+    setProfile({ id: person.id, name: person.title, avatarUrl: person.avatarUrl, portalUrl: person.url });
+  }
   const [search, setSearch] = useState("");
   const term = useTerm(search);
   const result = useRemote(
@@ -1471,14 +1514,14 @@ function People({
           {result.data.items.map((person) => (
             <article className="bx-person" key={person.id}>
               <div className="bx-person-top">
-                <Avatar name={person.title} src={person.avatarUrl} />
+                <button type="button" className="bx-profile-trigger" aria-label={"Профиль: " + person.title} onClick={() => openProfile(person)}>
+                  <Avatar name={person.title} src={person.avatarUrl} />
+                </button>
                 <span className={"bx-person-status " + person.status}>
                   {person.status === "dismissed" ? "Уволен" : "В компании"}
                 </span>
               </div>
-              <a href={person.url} target="_blank" rel="noreferrer">
-                <h3>{person.title}</h3>
-              </a>
+              <h3><button type="button" className="bx-profile-trigger" onClick={() => openProfile(person)}>{person.title}</button></h3>
               <p>{person.text || "Должность не указана"}</p>
               <div className="bx-person-departments">
                 {person.departments?.map((id) => (
@@ -1501,6 +1544,7 @@ function People({
         />
       )}
       <Pages result={result} label="Сотрудники" />
+      {profile && <BitrixProfile target={profile} account={result.data.accountId} close={() => setProfile(null)} />}
     </section>
   );
 }

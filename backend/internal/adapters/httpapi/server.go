@@ -93,6 +93,10 @@ func New(s *application.Service, static string) http.Handler {
 		v, e := s.Calendar(r.Context(), r.URL.Query().Get("from"), r.URL.Query().Get("to"))
 		respond(w, v, e)
 	})
+	mux.HandleFunc("GET /api/bitrix/users/{id}", func(w http.ResponseWriter, r *http.Request) {
+		v, e := s.BitrixProfile(r.Context(), r.PathValue("id"))
+		respond(w, v, e)
+	})
 	mux.HandleFunc("POST /api/bitrix/chats/{id}/messages", func(w http.ResponseWriter, r *http.Request) {
 		var v domain.ChatMessage
 		if !decode(w, r, &v) {

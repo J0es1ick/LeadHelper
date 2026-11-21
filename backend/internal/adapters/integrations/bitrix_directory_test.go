@@ -111,7 +111,7 @@ func TestBitrixNewsUsesIDCursorAndNewestFirst(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	if len(p.Items) != 30 || p.Items[0].ID != "100" || p.Next != "305" || p.Items[0].Author != "Анна Иванова" {
+	if len(p.Items) != 30 || p.Items[0].ID != "100" || p.Next != "305" || p.Items[0].Author != "Анна Иванова" || p.Items[0].AuthorID != "7" || p.AccountID != b.AccountID() {
 		t.Fatalf("wrong news order/paging: %+v", p)
 	}
 	next, e := b.Browse(context.Background(), domain.RemoteQuery{Kind: "news", Cursor: p.Next})
