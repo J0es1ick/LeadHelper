@@ -26,5 +26,7 @@ func protectSecret(data []byte, decrypt bool) ([]byte, error) {
 	defer windows.LocalFree(windows.Handle(unsafe.Pointer(out.Data)))
 	return append([]byte(nil), unsafe.Slice(out.Data, int(out.Size))...), nil
 }
-func encryptSecret(data []byte) ([]byte, error) { return protectSecret(data, false) }
-func decryptSecret(data []byte) ([]byte, error) { return protectSecret(data, true) }
+func encryptSecret(data []byte) ([]byte, error)       { return protectSecret(data, false) }
+func decryptSecret(data []byte) ([]byte, error)       { return protectSecret(data, true) }
+func (s Secrets) encrypt(data []byte) ([]byte, error) { return encryptSecret(data) }
+func (s Secrets) decrypt(data []byte) ([]byte, error) { return decryptSecret(data) }

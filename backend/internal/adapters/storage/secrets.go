@@ -16,10 +16,10 @@ func (s Secrets) Load() ([]byte, error) {
 	if e != nil {
 		return nil, e
 	}
-	return decryptSecret(data)
+	return s.decrypt(data)
 }
 func (s Secrets) Save(data []byte) error {
-	encrypted, e := encryptSecret(data)
+	encrypted, e := s.encrypt(data)
 	if e != nil {
 		return e
 	}
