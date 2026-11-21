@@ -2143,11 +2143,35 @@ button.stat-card:hover {
 .notes-layout {
   display: grid;
   grid-template-columns: 290px minmax(0, 1fr);
-  gap: 24px;
-  min-height: 650px;
+  gap: 18px;
+  align-items: start;
+}
+.notes-layout.notes-layout-single {
+  grid-template-columns: minmax(0, 1fr);
+}
+.notes-list {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  padding: 14px;
 }
 .notes-list > .search-field {
-  margin-bottom: 18px;
+  min-width: 0;
+}
+.notes-results {
+  display: grid;
+  gap: 8px;
+  max-height: 65vh;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+}
+.notes-no-results {
+  text-align: center;
+  padding: 14px 6px;
+  color: var(--muted);
+}
+.notes-no-results p {
+  margin: 0 0 8px;
 }
 .note-item {
   padding: 21px 20px;
@@ -2156,7 +2180,7 @@ button.stat-card:hover {
   border-radius: 10px;
   text-align: left;
   width: 100%;
-  margin-bottom: 13px;
+  min-width: 0;
 }
 .note-item.active {
   border-color: var(--line);
@@ -2254,20 +2278,24 @@ button.stat-card:hover {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  height: 100%;
-  padding: 40px;
+  gap: 14px;
+  padding: clamp(32px, 5vw, 64px) 20px;
   color: var(--muted);
   text-align: center;
 }
 .notes-welcome h2 {
-  margin: 22px 0 12px;
-  color: var(--muted);
+  margin: 0;
+  color: var(--text);
   font-size: 19px;
 }
-.notes-welcome p {
-  font-size: 11px;
-  color: var(--muted);
-  margin-bottom: 24px;
+.notes-welcome-icon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 15px;
+  color: var(--accent-strong);
+  background: var(--accent-soft);
 }
 .report-toolbar label {
   display: flex;
@@ -3471,22 +3499,11 @@ button.stat-card:hover {
   .notes-layout {
     grid-template-columns: 1fr;
   }
-  .notes-list {
-    display: flex;
-    overflow-x: auto;
-    gap: 12px;
-    flex-wrap: wrap;
-  }
-  .notes-list > .search-field {
-    width: 100%;
-    margin: 0;
+  .notes-results {
+    max-height: 35vh;
   }
   .note-item {
-    min-width: 210px;
-    flex: 1;
-    margin: 0;
     padding: 17px;
-    max-width: calc(50% - 6px);
   }
   .note-item p {
     display: none;
@@ -3497,14 +3514,11 @@ button.stat-card:hover {
   .note-item time {
     margin-top: 13px;
   }
-  .note-editor {
+  .note-editor:not(.note-editor-idle) {
     min-height: 520px;
   }
   .note-body-input {
     min-height: 300px;
-  }
-  .notes-welcome {
-    min-height: 420px;
   }
   .settings-layout > aside {
     display: block;

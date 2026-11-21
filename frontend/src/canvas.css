@@ -450,7 +450,6 @@ body {
 .glass-card,
 .integration-card,
 .table-wrap,
-.notes-layout,
 .week-grid {
   border: 1px solid var(--glass-edge);
   background: var(--card-glass);

@@ -1,3 +1,4 @@
+import { workspaceTimezone } from "../../shared/work-rules";
 import { useEffect, useState } from "react";
 import {
   Download,
@@ -11,7 +12,6 @@ import {
 import { useData } from "../../app/store";
 import { unchanged } from "../../shared/live";
 import { api, download, endpoint } from "../../shared/api";
-import { Empty } from "../../shared/ui";
 import type { Note } from "../../shared/types";
 export function Notes({ focusId }: { focusId?: string }) {
   const { state, act } = useData();
@@ -21,6 +21,7 @@ export function Notes({ focusId }: { focusId?: string }) {
   const [confirm, setConfirm] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [pending, setPending] = useState<Note | null>(null);
+  const hasNotes = state.notes.length > 0;
   const latest = state.notes.find((n) => n.id === editing?.id);
   useEffect(() => {
     if (!dirty && !busy && editing?.id)
@@ -115,45 +116,57 @@ export function Notes({ focusId }: { focusId?: string }) {
           <h1>Заметки</h1>
           <p>Договорённости, идеи и мысли, к которым стоит вернуться.</p>
         </div>
-        <button className="button primary" onClick={create}>
-          <Plus size={17} />
-          Новая заметка
-        </button>
+        {hasNotes && (
+          <button className="button primary" onClick={create}>
+            <Plus size={17} />
+            Новая заметка
+          </button>
+        )}
       </div>
-      <div className="notes-layout">
-        <aside className="notes-list">
-          <div className="search-field">
-            <Search size={16} />
-            <input
-              placeholder="Найти в заметках…"
-              aria-label="Поиск заметок"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-          </div>
-          {notes.map((n) => (
-            <button
-              className={"note-item " + (editing?.id === n.id ? "active" : "")}
-              key={n.id}
-              onClick={() => choose(n)}
-            >
-              <div>
-                <span className="tag">{n.tag || "Без метки"}</span>
-                {n.pinned && <Pin size={14} />}
-              </div>
-              <h3>{n.title}</h3>
-              <p>{n.body}</p>
-              <time>
-                {new Date(n.updatedAt).toLocaleDateString("ru-RU", {
-                  day: "numeric",
-                  month: "long",
-                })}
-              </time>
-            </button>
-          ))}
-          {!notes.length && <Empty title="Здесь будет ваш контекст" />}
-        </aside>
-        <section className="note-editor panel">
+      <div className={"notes-layout" + (hasNotes ? "" : " notes-layout-single")}>
+        {hasNotes && (
+          <aside className="notes-list panel" aria-label="Список заметок">
+            <div className="search-field">
+              <Search size={16} />
+              <input
+                placeholder="Найти в заметках…"
+                aria-label="Поиск заметок"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+            </div>
+            <div className="notes-results">
+              {notes.map((n) => (
+                <button
+                  className={"note-item " + (editing?.id === n.id ? "active" : "")}
+                  key={n.id}
+                  onClick={() => choose(n)}
+                >
+                  <div>
+                    <span className="tag">{n.tag || "Без метки"}</span>
+                    {n.pinned && <Pin size={14} />}
+                  </div>
+                  <h3>{n.title}</h3>
+                  <p>{n.body}</p>
+                  <time>
+                    {new Date(n.updatedAt).toLocaleDateString("ru-RU", {
+                      timeZone: workspaceTimezone(),
+                      day: "numeric",
+                      month: "long",
+                    })}
+                  </time>
+                </button>
+              ))}
+              {!notes.length && (
+                <div className="notes-no-results">
+                  <p role="status">Заметок по запросу не найдено</p>
+                  <button className="text-button" onClick={() => setSearch("")}>Сбросить поиск</button>
+                </div>
+              )}
+            </div>
+          </aside>
+        )}
+        <section className={"note-editor panel" + (editing ? "" : " note-editor-idle")}>
           {editing ? (
             <>
               <div className="note-editor-toolbar">
@@ -265,17 +278,14 @@ export function Notes({ focusId }: { focusId?: string }) {
             </>
           ) : (
             <div className="notes-welcome">
-              <StickyNote size={38} />
-              <h2>Место, где мысли становятся яснее</h2>
-              <p>
-                Откройте заметку слева или начните новую.
-                <br />
-                Например, подготовку к 1:1 или итоги ретроспективы.
-              </p>
-              <button className="button" onClick={create}>
-                <Plus size={17} />
-                Создать заметку
-              </button>
+              <span className="notes-welcome-icon"><StickyNote size={25} /></span>
+              <h2>{hasNotes ? "Выберите заметку" : "Пока нет заметок"}</h2>
+              {!hasNotes && (
+                <button className="button primary" onClick={create}>
+                  <Plus size={17} />
+                  Создать заметку
+                </button>
+              )}
             </div>
           )}
         </section>
