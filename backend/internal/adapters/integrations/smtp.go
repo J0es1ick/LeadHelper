@@ -28,6 +28,7 @@ func (e *DeliveryError) DeliveryUncertain() bool { return e.Uncertain }
 
 type SMTP struct {
 	Host, User, Password, Security string
+	From                           string // Mailbox identity may differ from the SMTP authentication login.
 	Port                           int
 	TLSConfig                      *tls.Config // Optional trusted roots for private deployments and tests.
 }
@@ -44,7 +45,11 @@ func (s *SMTP) ValidateSend(m domain.Message) error {
 		return errors.New("SMTP: проверьте сервер и порт")
 	}
 	from, err := mail.ParseAddress(m.From)
-	if err != nil || !strings.EqualFold(from.Address, s.User) {
+	identity := s.From
+	if identity == "" {
+		identity = s.User
+	}
+	if err != nil || !strings.EqualFold(from.Address, identity) {
 		return errors.New("SMTP: отправитель должен совпадать с подключённым ящиком")
 	}
 	return nil
@@ -111,7 +116,11 @@ func (s *SMTP) deliver(ctx context.Context, m domain.Message, raw []byte) error 
 	if err = c.Auth(smtp.PlainAuth("", s.User, s.Password, s.Host)); err != nil {
 		return fail("авторизация отклонена; проверьте пароль и разрешение SMTP")
 	}
-	if err = c.Mail(s.User); err != nil {
+	from, err := mail.ParseAddress(m.From)
+	if err != nil {
+		return fail("проверьте адрес отправителя")
+	}
+	if err = c.Mail(from.Address); err != nil {
 		return fail("сервер отклонил отправителя")
 	}
 	seen := map[string]bool{}

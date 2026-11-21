@@ -42,6 +42,12 @@ func (h *Hub) config(id string) domain.IntegrationConfig {
 }
 func (h *Hub) PublicConfig(id string) domain.IntegrationConfig {
 	c := h.config(id)
+	if c.Mail != nil {
+		safe := *c.Mail
+		safe.Password = ""
+		safe.SMTPPassword = ""
+		c.Mail = &safe
+	}
 	c.Token = ""
 	if id == "bitrix" {
 		u, e := url.Parse(c.URL)
@@ -65,6 +71,9 @@ func (h *Hub) confluence() *Confluence {
 	return &Confluence{URL: c.URL, Token: c.Token, Client: h.Client}
 }
 func (h *Hub) Configure(ctx context.Context, id string, c domain.IntegrationConfig) error {
+	if id == "mail" {
+		return h.configureMail(ctx, c)
+	}
 	if id != "jira" && id != "bitrix" && id != "confluence" && id != "google-sheets" {
 		return errors.New("Неизвестная интеграция")
 	}

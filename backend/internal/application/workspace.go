@@ -32,6 +32,27 @@ func (s *Service) UpgradeIntegrations(ctx context.Context) error {
 	})
 }
 func (s *Service) Configure(ctx context.Context, id string, c domain.IntegrationConfig) error {
+	if id == "mail" {
+		if _, ok := s.mail.(interface{ MailSettingsAvailable() bool }); !ok {
+			return invalid("Этот тип почты настраивается через конфигурацию сервера")
+		}
+		if s.mail.Configured() && c.Mail != nil {
+			if identity, ok := s.mail.(interface{ MailIdentity() (string, string) }); ok {
+				user, host := identity.MailIdentity()
+				if !strings.EqualFold(strings.TrimSpace(c.Mail.User), user) || !strings.EqualFold(strings.TrimSpace(c.Mail.Host), host) {
+					return invalid("Для другого почтового аккаунта создайте отдельный личный контекст в настройках")
+				}
+			}
+		}
+		s.sendMu.Lock()
+		defer s.sendMu.Unlock()
+		select {
+		case s.mailSyncGate <- struct{}{}:
+			defer func() { <-s.mailSyncGate }()
+		case <-ctx.Done():
+			return ctx.Err()
+		}
+	}
 	if id == "bitrix" {
 		s.workspaceMu.Lock()
 		defer s.workspaceMu.Unlock()

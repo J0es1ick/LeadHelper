@@ -103,6 +103,9 @@ func main() {
 		}
 		mail = &integrations.IMAP{Host: strings.TrimSpace(os.Getenv("IMAP_HOST")), Port: port, User: os.Getenv("IMAP_USER"), Password: password, Folders: folders, SMTP: smtp}
 	}
+	if legacy, ok := mail.(*integrations.IMAP); ok {
+		mail = integrations.LiveMail{Hub: hub, Fallback: legacy}
+	}
 	service := application.New(repo, sources, mail).WithBlobs(&storage.Blobs{Directory: filepath.Join(filepath.Dir(dataFile), "mail-blobs")}).WithWorkspace(integrations.LiveBitrix{Hub: hub}, integrations.LiveConfluence{Hub: hub}, hub)
 	service.WithProjectSource(integrations.LiveProjectSheets{Hub: hub})
 	if raw, err := os.ReadFile(filepath.Join(filepath.Dir(dataFile), "projects-sheet-bootstrap.json")); err == nil {

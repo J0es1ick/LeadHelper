@@ -58,6 +58,9 @@ func smtpFixture(t *testing.T, mode string) (*SMTP, <-chan []byte) {
 			case "AUTH":
 				reply("235 authenticated")
 			case "MAIL":
+				if mode == "separate-login" && strings.TrimSpace(line) != "MAIL FROM:<me@example.test> BODY=8BITMIME" && strings.TrimSpace(line) != "MAIL FROM:<me@example.test>" {
+					t.Errorf("envelope must use mailbox identity: %s", strings.TrimSpace(line))
+				}
 				reply("250 sender ok")
 			case "RCPT":
 				if mode == "reject-recipient" {
@@ -135,6 +138,24 @@ func TestSMTPRequiresTrustedTLSAndCorrectFrom(t *testing.T) {
 	s.Security = "plain"
 	if s.ValidateSend(outgoingFixture()) == nil {
 		t.Fatal("plaintext SMTP accepted")
+	}
+}
+
+func TestSMTPMailboxIdentityCanDifferFromLogin(t *testing.T) {
+	s, received := smtpFixture(t, "separate-login")
+	s.User = "smtp-account-login"
+	s.From = "me@example.test"
+	m := outgoingFixture()
+	if e := s.Send(context.Background(), m); e != nil {
+		t.Fatal(e)
+	}
+	decoded, e := mailformat.Decode(<-received)
+	if e != nil || !strings.Contains(decoded.From, s.From) {
+		t.Fatal("wrong message sender", e)
+	}
+	m.From = "other@example.test"
+	if e = s.ValidateSend(m); e == nil {
+		t.Fatal("wrong mailbox accepted")
 	}
 }
 func TestIMAPSentCopyUsesLiteralAndStableMessageID(t *testing.T) {

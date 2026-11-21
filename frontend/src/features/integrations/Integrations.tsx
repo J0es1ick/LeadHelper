@@ -1,3 +1,4 @@
+import { MailAccountSettings } from "../settings/MailAccountSettings";
 import { useEffect, useState, type FormEvent } from "react";
 import {
   CheckCircle2,
@@ -290,19 +291,18 @@ function ConnectionForm({
     <Modal title={"Подключение · " + c.name} onClose={busy ? () => {} : close}>
       {c.id === "mail" ? (
         <div className="form">
+          <MailAccountSettings />
           <div className="info-strip">
             {c.email || "Почта ещё не подключена"}
           </div>
           <p>
             {c.sendConfigured
               ? "Отправка работает через SMTP. Отправленные письма сохраняются в LeadHelper и в серверной папке «Отправленные». Изображения и файлы передаются вместе с письмом."
-              : "Для Timeweb отправка включается вместе с существующим подключением IMAP после обновления сервера."}
+              : "Настройте SMTP, чтобы отправлять письма."}
           </p>
           <p>
-            Если нужно сменить ящик, запустите{" "}
-            <code>scripts/configure-mail.ps1</code> на этом компьютере. Для
-            другого провайдера задайте SMTP_HOST, SMTP_PORT и SMTP_SECURITY на
-            сервере.
+            Для другого аккаунта создайте отдельный личный контекст в
+            настройках.
           </p>
           <p className="muted">
             Отметки прочтения и перемещения писем пока сохраняются локально.

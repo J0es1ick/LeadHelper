@@ -104,10 +104,11 @@ type Notification struct {
 	Read     bool      `json:"read"`
 }
 type IntegrationConfig struct {
-	Scope string `json:"scope"`
-	URL   string `json:"url"`
-	Token string `json:"token"`
-	Email string `json:"email"`
-	Mode  string `json:"mode"`
-	JQL   string `json:"jql"`
+	Mail  *MailAccount `json:"mail,omitempty"`
+	Scope string       `json:"scope"`
+	URL   string       `json:"url"`
+	Token string       `json:"token"`
+	Email string       `json:"email"`
+	Mode  string       `json:"mode"`
+	JQL   string       `json:"jql"`
 }

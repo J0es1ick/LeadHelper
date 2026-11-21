@@ -1,3 +1,4 @@
+import { MailAccountSettings } from "./MailAccountSettings";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { unchanged } from "../../shared/live";
 import {
@@ -110,6 +111,7 @@ export function Settings({ integrations }: { integrations: () => void }) {
       </div>
       <form className="settings-layout" onSubmit={save}>
         <div>
+          <MailAccountSettings />
           <RoleSettings
             value={form.access}
             change={(access) => setForm({ ...form, access })}
