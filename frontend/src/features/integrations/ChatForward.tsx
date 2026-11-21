@@ -13,6 +13,7 @@ import type { RemoteItem, RemotePage } from "../../shared/types";
 import { useDebounced } from "../../shared/taskPages";
 import { bitrixPage } from "./bitrix-cache";
 import { replyDraft } from "./ChatReply";
+import { chatSearchResults } from "./bitrix-model";
 import "./chat-forward.css";
 
 type Outcome = {
@@ -51,6 +52,9 @@ export function ChatForward({
   const [delivered, setDelivered] = useState(0);
   const lock = useRef(false),
     tokens = useRef(new Map<string, string>());
+  const targets = chatSearchResults(page.items, term).filter(
+    (item) => item.id !== source,
+  );
   useEffect(() => {
     const abort = new AbortController();
     setLoading(true);
@@ -212,43 +216,41 @@ export function ChatForward({
           ) : term.length === 1 ? (
             <p className="muted">Введите минимум два символа</p>
           ) : (
-            page.items
-              .filter((c) => c.id !== source)
-              .map((c) => (
-                <button
-                  type="button"
-                  className={
-                    "bx-forward-target " +
-                    (target?.id === c.id ? "selected" : "")
-                  }
-                  aria-pressed={target?.id === c.id}
-                  key={c.id}
-                  disabled={busy}
-                  onClick={() => {
-                    setTarget(c);
-                    setError("");
-                    setFailures([]);
-                  }}
-                >
-                  <Avatar name={c.title} src={c.avatarUrl} size="small" />
-                  <span>
-                    <strong>{c.title}</strong>
-                    <small>
-                      {c.id.startsWith("chat")
-                        ? "Групповой чат"
-                        : "Личный диалог"}
-                    </small>
-                  </span>
-                  {target?.id === c.id && <Check size={18} />}
-                </button>
-              ))
+            targets.map((c) => (
+              <button
+                type="button"
+                className={
+                  "bx-forward-target " + (target?.id === c.id ? "selected" : "")
+                }
+                aria-pressed={target?.id === c.id}
+                key={c.id}
+                disabled={busy}
+                onClick={() => {
+                  setTarget(c);
+                  setError("");
+                  setFailures([]);
+                }}
+              >
+                <Avatar name={c.title} src={c.avatarUrl} size="small" />
+                <span>
+                  <strong>{c.title}</strong>
+                  <small>
+                    {c.id.startsWith("chat")
+                      ? "Групповой чат"
+                      : "Личный диалог"}
+                  </small>
+                </span>
+                {target?.id === c.id && <Check size={18} />}
+              </button>
+            ))
           )}
-          {!loading &&
-            !loadError &&
-            term.length !== 1 &&
-            !page.items.some((c) => c.id !== source) && (
-              <p className="muted">Диалоги не найдены</p>
-            )}
+          {!loading && !loadError && term.length !== 1 && !targets.length && (
+            <p className="muted">
+              {page.next
+                ? "На этой странице совпадений нет"
+                : "Диалоги не найдены"}
+            </p>
+          )}
         </div>
         <nav className="bx-forward-pages" aria-label="Страницы диалогов">
           <button

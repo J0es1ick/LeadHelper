@@ -207,6 +207,8 @@ export interface InboxNotification {
   read: boolean;
 }
 export interface RemoteItem {
+  chatId?: string;
+  mentionMessageIds?: string[];
   forwarded?: boolean;
   forwardAuthor?: string;
   replyTo?: { dialogId: string; messageId: string; url: string };

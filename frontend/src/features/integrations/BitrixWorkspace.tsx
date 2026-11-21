@@ -3,13 +3,13 @@ import {
   Fragment,
   useCallback,
   useEffect,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
 } from "react";
 import {
   ArrowLeft,
+  AtSign,
   ArrowUpRight,
   ChevronLeft,
   ChevronRight,
@@ -36,6 +36,8 @@ import { BitrixText } from "./BitrixText";
 import type { RemoteItem, RemotePage } from "../../shared/types";
 import { dayKey, dayLabel } from "../mail/dates";
 import {
+  chatSearchResults,
+  chatMentionIDs,
   departmentTree,
   plainRemoteText,
   sortMessages,
@@ -44,6 +46,7 @@ import {
 import "./bitrix.css";
 import { ChatAttachments } from "./ChatAttachments";
 import { DialogCache, bitrixPage } from "./bitrix-cache";
+import { useDialogHistory } from "./use-dialog-history";
 import { ChatCards } from "./ChatCards";
 import { ChatReply, replyDraft, type ReplyDraft } from "./ChatReply";
 import { ChatForward } from "./ChatForward";
@@ -62,22 +65,33 @@ function useRemote(
   kind: string,
   params: Record<string, string>,
   refresh: number,
+  enabled = true,
 ) {
   const key = JSON.stringify(params);
   const [position, setPosition] = useState({ key, cursors: [""] });
   const cursors = position.key === key ? position.cursors : [""];
   const cursor = cursors[cursors.length - 1];
+  const requestKey = kind + key + cursor;
   const [data, setData] = useState<RemotePage>({ items: [] });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [retry, setRetry] = useState(0);
   const loadedKey = useRef("");
   useEffect(() => {
     setPosition((v) => (v.key === key ? v : { key, cursors: [""] }));
   }, [key]);
   useEffect(() => {
+    if (!enabled) {
+      setLoading(false);
+      setError("");
+      setData({ items: [] });
+      loadedKey.current = "";
+      return;
+    }
     const abort = new AbortController();
-    const requestKey = kind + key + cursor;
     setLoading(loadedKey.current !== requestKey);
+    if (loadedKey.current !== requestKey)
+      setData((old) => ({ items: [], accountId: old.accountId }));
     setError("");
     const q = new URLSearchParams({ ...JSON.parse(key), kind, cursor });
     async function load() {
@@ -99,18 +113,19 @@ function useRemote(
     }
     poll(load, {
       signal: abort.signal,
-      interval: kind === "chats" ? 7000 : kind === "news" ? 15000 : 30000,
+      interval: kind === "chats" || kind === "chat-mentions" ? 7000 : kind === "news" ? 15000 : 30000,
     });
     return () => {
       abort.abort();
     };
-  }, [kind, key, cursor, refresh]);
+  }, [kind, key, cursor, refresh, enabled, retry]);
   return {
     data,
     setData,
-    loading,
+    loading: loading || (enabled && loadedKey.current !== requestKey),
     error,
     cursor,
+    retry: () => setRetry((v) => v + 1),
     index: cursors.length,
     back: () => setPosition({ key, cursors: cursors.slice(0, -1) }),
     next: () => {
@@ -169,11 +184,17 @@ function Pages({
 function LoadState({
   result,
 }: {
-  result: Pick<RemoteResult, "loading" | "error">;
+  result: Pick<RemoteResult, "loading" | "error"> &
+    Partial<Pick<RemoteResult, "retry">>;
 }) {
   return result.error ? (
     <div className="inline-warning" role="alert">
       {result.error}
+      {result.retry && (
+        <button className="text-button" onClick={result.retry}>
+          Повторить загрузку
+        </button>
+      )}
     </div>
   ) : result.loading ? (
     <div className="bx-loading" role="status">
@@ -351,16 +372,50 @@ function Chats({
   uncertain: Record<string, boolean>;
   setUncertain: (id: string, v: boolean) => void;
 }) {
-  const result = useRemote("chats", {}, refresh);
+  const [filter, setFilter] = useState("");
+  const term = useTerm(filter);
+  const recent = useRemote("chats", {}, refresh);
+  const mentions = useRemote("chat-mentions", {}, refresh);
+  const readMentions = useRef(new Map<string, Set<string>>());
+  const found = useRemote(
+    "chat-targets",
+    { search: term },
+    refresh,
+    term.length >= 2,
+  );
+  const searching = !!filter.trim();
+  const waiting = searching && (term !== filter.trim() || term.length < 2);
+  const result = searching ? found : recent;
   const { refresh: refreshState } = useData();
   const readOverrides = useRef(
     new Map<string, { messageId: string; unread: number }>(),
   );
-  const account = result.data.accountId || "";
+  const account = recent.data.accountId || found.data.accountId || "";
+  const onMentionsRead = useCallback(
+    (ids: string[]) => {
+      const read = readMentions.current.get(account) || new Set<string>();
+      ids.forEach((id) => read.add(id));
+      while (read.size > 2000) read.delete(read.values().next().value!);
+      readMentions.current.set(account, read);
+      mentions.setData((page) => ({
+        ...page,
+        items: page.items.filter((anchor) => !read.has(anchor.messageId || anchor.id)),
+      }));
+    },
+    [account, mentions.setData],
+  );
+  const nativeMentions = (chat: RemoteItem) =>
+    mentions.data.accountId === account
+      ? chatMentionIDs(
+          recent.data.items.find((item) => item.id === chat.id) || chat,
+          mentions.data.items,
+          readMentions.current.get(account),
+        )
+      : [];
   const onRead = useCallback(
     (id: string, messageId: string, unread: number) => {
       readOverrides.current.set(account + ":" + id, { messageId, unread });
-      result.setData((page) => ({
+      recent.setData((page) => ({
         ...page,
         items: page.items.map((c) =>
           c.id === id &&
@@ -371,46 +426,70 @@ function Chats({
       }));
       void refreshState().catch(() => {});
     },
-    [result.setData, refreshState, account],
+    [recent.setData, refreshState, account],
   );
-  const [filter, setFilter] = useState("");
-  const shown = result.data.items
-    .map((c) => {
-      const read = readOverrides.current.get(account + ":" + c.id);
-      return read &&
-        c.messageId &&
-        BigInt(c.messageId) <= BigInt(read.messageId) &&
-        BigInt(c.readMessageId || "0") < BigInt(read.messageId)
-        ? { ...c, unread: read.unread }
-        : c;
-    })
-    .filter((x) =>
-      (x.title + " " + plainRemoteText(x.text))
-        .toLocaleLowerCase()
-        .includes(filter.toLocaleLowerCase()),
+  const matches = searching
+    ? chatSearchResults(result.data.items, term)
+    : result.data.items;
+  const shown = matches.map((c) => {
+    const read = readOverrides.current.get(account + ":" + c.id);
+    const updated = read &&
+      c.messageId &&
+      BigInt(c.messageId) <= BigInt(read.messageId) &&
+      BigInt(c.readMessageId || "0") < BigInt(read.messageId)
+      ? { ...c, unread: read.unread }
+      : c;
+    const fallback = (updated.mentionMessageIds || []).filter(
+      (id) => BigInt(id) > BigInt(read?.messageId || "0") &&
+        BigInt(id) > BigInt(c.readMessageId || "0"),
     );
+    return {
+      ...updated,
+      mentionMessageIds: [...new Set([...fallback, ...nativeMentions(c)])],
+    };
+  });
   const item = selected
-    ? result.data.items.find((x) => x.id === selected.id) || selected
+    ? recent.data.items.find((x) => x.id === selected.id) || selected
     : null;
   return (
     <section className={"bx-messenger " + (item ? "has-dialog" : "")}>
       <aside className="bx-chat-sidebar" aria-label="Список чатов">
         <div className="bx-list-heading">
-          <h2>Сообщения</h2>
-          <span>{result.data.items.length}</span>
+          <h2>{searching ? "Результаты поиска" : "Сообщения"}</h2>
+          <span>{waiting || result.loading ? "…" : shown.length}</span>
         </div>
         <label className="bx-search">
           <Search size={16} />
           <input
-            aria-label="Поиск чатов на странице"
-            placeholder="Поиск на странице"
+            aria-label="Поиск чатов и сотрудников"
+            placeholder="Имя сотрудника или название чата…"
             value={filter}
+            maxLength={100}
             onChange={(e) => setFilter(e.target.value)}
           />
+          {filter && (
+            <button
+              className="icon-button"
+              aria-label="Очистить поиск чатов"
+              onClick={() => setFilter("")}
+            >
+              <X size={15} />
+            </button>
+          )}
         </label>
         <div className="bx-chat-list">
-          <LoadState result={result} />
-          {!result.loading &&
+          {waiting ? (
+            <div className="bx-loading" role="status">
+              {filter.trim().length < 2
+                ? "Введите минимум 2 символа"
+                : "Ищем чаты и сотрудников…"}
+            </div>
+          ) : (
+            <LoadState result={result} />
+          )}
+          {!waiting &&
+            !result.loading &&
+            !result.error &&
             shown.map((c) => (
               <button
                 key={c.id}
@@ -428,24 +507,42 @@ function Chats({
                   </span>
                   <span>
                     <small>
-                      {c.own ? "Вы: " : ""}
+                      {!searching && c.own ? "Вы: " : ""}
                       {plainRemoteText(c.text) ||
-                        (c.attachments?.length
-                          ? "📎 Вложение"
-                          : c.messageId
-                            ? "Сообщение"
-                            : "Нет сообщений")}
+                        (searching
+                          ? "Личный диалог"
+                          : c.attachments?.length
+                            ? "📎 Вложение"
+                            : c.messageId
+                              ? "Сообщение"
+                              : "Нет сообщений")}
                     </small>
+                    {!!c.mentionMessageIds?.length && (
+                      <span className="bx-mention-count" title={"Вас упомянули · " + c.mentionMessageIds.length} aria-label={"Вас упомянули · " + c.mentionMessageIds.length}>
+                        <AtSign size={15} aria-hidden="true" />
+                        {c.mentionMessageIds.length > 1 && c.mentionMessageIds.length}
+                      </span>
+                    )}
                     {!!c.unread && <i className="bx-count">{c.unread}</i>}
                   </span>
                 </span>
               </button>
             ))}
-          {!result.loading && !result.error && !shown.length && (
-            <Empty title="Чаты не найдены" />
+          {!waiting && !result.loading && !result.error && !shown.length && (
+            <Empty
+              title={
+                searching
+                  ? result.data.next
+                    ? "На этой странице совпадений нет"
+                    : "Чаты и сотрудники не найдены"
+                  : "Чаты не найдены"
+              }
+            />
           )}
         </div>
-        <Pages result={result} label="Чаты" />
+        {!waiting && (
+          <Pages result={result} label={searching ? "Результаты" : "Чаты"} />
+        )}
       </aside>
       {item ? (
         <ChatDialog
@@ -455,6 +552,8 @@ function Chats({
           item={item}
           refresh={refresh}
           onRead={onRead}
+          mentionIds={nativeMentions(item)}
+          onMentionsRead={onMentionsRead}
           back={() => select(null)}
           text={drafts[account + ":" + item.id] || ""}
           reply={replies[account + ":" + item.id] || null}
@@ -487,6 +586,8 @@ function ChatDialog({
   item,
   refresh,
   onRead,
+  mentionIds,
+  onMentionsRead,
   back,
   text,
   reply,
@@ -504,6 +605,8 @@ function ChatDialog({
   item: RemoteItem;
   refresh: number;
   onRead: (id: string, messageId: string, unread: number) => void;
+  mentionIds: string[];
+  onMentionsRead: (ids: string[]) => void;
   back: () => void;
   text: string;
   reply: ReplyDraft | null;
@@ -545,87 +648,29 @@ function ChatDialog({
     setFiles(() => result.items);
     setSendError(result.error);
   }
-  const [data, setData] = useState<RemotePage>(
-    () => cache.get(account, item.id, "") || { items: [] },
-  );
-  const [cursors, setCursors] = useState([""]);
-  const cursor = cursors[cursors.length - 1];
-  const [loading, setLoading] = useState(
-      () => !cache.get(account, item.id, ""),
-    ),
-    [error, setError] = useState(""),
-    [sendError, setSendError] = useState(""),
-    [reload, setReload] = useState(0);
-  const scroll = useRef<HTMLDivElement>(null);
-  const bottom = useRef(true);
-  const newest = useRef("");
+  const {
+    data,
+    scroll,
+    loading,
+    verified,
+    error,
+    edgeError,
+    edge,
+    fresh,
+    hasNewer,
+    onScroll,
+    latest,
+    setReload,
+    loadOlder,
+    loadNewer,
+    retryEdge,
+  } = useDialogHistory(account, item.id, cache, refresh);
+  const [sendError, setSendError] = useState("");
   const readThrough = useRef(item.readMessageId || "0");
   const reading = useRef(false);
   const [readError, setReadError] = useState("");
   const [readRetry, setReadRetry] = useState(0);
-  const pendingBottom = useRef(true);
-  const loadedCursor = useRef<string | undefined>(undefined);
-  const [verified, setVerified] = useState(false);
-  useLayoutEffect(() => {
-    if (pendingBottom.current && scroll.current) {
-      scroll.current.scrollTop = scroll.current.scrollHeight;
-      pendingBottom.current = false;
-    }
-  }, [data.items, loading]);
-  useEffect(() => {
-    const a = new AbortController();
-    let initial = loadedCursor.current !== cursor;
-    const cached = cache.get(account, item.id, cursor);
-    setData((old) => cached || (!initial ? old : { items: [] }));
-    setLoading(!cached && initial);
-    setVerified(false);
-    setError("");
-    pendingBottom.current = initial;
-    async function load() {
-      try {
-        const value = await bitrixPage(
-          "/workspace/bitrix?kind=messages&id=" +
-            endpoint(item.id) +
-            "&cursor=" +
-            endpoint(cursor),
-          a.signal,
-        );
-        if (a.signal.aborted) return;
-        if (account && value.accountId !== account) {
-          setData({ items: [] });
-          throw new Error(
-            "Учётная запись Битрикса изменилась. Обновите список чатов.",
-          );
-        }
-        const ordered = sortMessages(value.items);
-        const last = ordered.at(-1)?.id || "";
-        const goBottom = initial || bottom.current;
-        pendingBottom.current =
-          goBottom && (initial || last !== newest.current);
-        const page = { ...value, items: ordered };
-        cache.put(account, item.id, cursor, page);
-        loadedCursor.current = cursor;
-        setData((old) =>
-          JSON.stringify(old) === JSON.stringify(page) ? old : page,
-        );
-        setVerified(true);
-        setError("");
-        setLoading(false);
-        newest.current = last;
-        initial = false;
-      } catch (e) {
-        if (!a.signal.aborted) {
-          setError((e as Error).message);
-          setLoading(false);
-        }
-        throw e;
-      }
-    }
-    poll(load, { signal: a.signal, interval: cursor ? 30000 : 4000 });
-    return () => {
-      a.abort();
-    };
-  }, [account, cache, item.id, cursor, refresh, reload]);
+  const mentionKey = mentionIds.join(",");
   useEffect(() => {
     const root = scroll.current;
     if (!root || loading || !verified || !data.accountId || error) return;
@@ -642,6 +687,8 @@ function ChatDialog({
         return;
       const bounds = root!.getBoundingClientRect();
       let messageId = readThrough.current;
+      const visibleMentions: string[] = [];
+      const pendingMentions = new Set(mentionKey.split(",").filter(Boolean));
       root!
         .querySelectorAll<HTMLElement>("[data-chat-message]")
         .forEach((el) => {
@@ -654,21 +701,33 @@ function ChatDialog({
             rect.right > 0 &&
             rect.left < window.innerWidth &&
             rect.top >= Math.max(0, bounds.top) &&
-            rect.bottom <= Math.min(window.innerHeight, bounds.bottom) &&
-            BigInt(id) > BigInt(messageId)
-          )
-            messageId = id;
+            rect.bottom <= Math.min(window.innerHeight, bounds.bottom)
+          ) {
+            if (BigInt(id) > BigInt(messageId)) messageId = id;
+            if (pendingMentions.has(id) && visibleMentions.length < 100)
+              visibleMentions.push(id);
+          }
         });
-      if (messageId === readThrough.current) return;
+      if (messageId === readThrough.current && !visibleMentions.length) return;
       reading.current = true;
       try {
-        const result = await api<{ messageId: string; unread: number }>(
-          "/bitrix/chats/" + endpoint(item.id) + "/read",
-          "PATCH",
-          { messageId, accountId: data.accountId },
-        );
-        readThrough.current = messageId;
-        onRead(item.id, messageId, result.unread);
+        if (messageId !== readThrough.current) {
+          const result = await api<{ messageId: string; unread: number }>(
+            "/bitrix/chats/" + endpoint(item.id) + "/read",
+            "PATCH",
+            { messageId, accountId: data.accountId },
+          );
+          readThrough.current = messageId;
+          onRead(item.id, messageId, result.unread);
+        }
+        if (visibleMentions.length) {
+          await api(
+            "/bitrix/chats/" + endpoint(item.id) + "/mentions/read",
+            "PATCH",
+            { accountId: data.accountId, messageIds: visibleMentions },
+          );
+          onMentionsRead(visibleMentions);
+        }
         if (!stopped) setReadError("");
       } catch (e) {
         if (!stopped)
@@ -702,7 +761,7 @@ function ChatDialog({
       window.removeEventListener("focus", schedule);
       root.removeEventListener("scroll", schedule);
     };
-  }, [data, loading, verified, error, item.id, onRead, readRetry]);
+  }, [data, loading, verified, error, item.id, onRead, readRetry, mentionKey, onMentionsRead]);
   async function send() {
     if (
       (!text.trim() && !files.length) ||
@@ -768,10 +827,7 @@ function ChatDialog({
         });
       }
       setText("");
-      bottom.current = true;
-      pendingBottom.current = true;
-      setCursors([""]);
-      setReload((n) => n + 1);
+      latest();
       notify("Сообщение отправлено");
     } catch (e) {
       setSendError((e as Error).message);
@@ -882,23 +938,24 @@ function ChatDialog({
         </div>
       )}
       <div className="bx-history-pages">
-        <button
-          className="text-button"
-          disabled={loading || !data.next}
-          onClick={() => setCursors((v) => [...v, data.next!])}
-        >
-          Предыдущие сообщения
+        <span>Переписка</span>
+        <button className="text-button" disabled={loading} onClick={latest}>
+          {fresh ? "Новые сообщения" : "К последним сообщениям"}
+          <ChevronRight size={14} />
         </button>
-        {cursors.length > 1 && (
+      </div>
+      {edgeError && (
+        <div className="inline-warning" role="alert">
+          {edgeError}
           <button
             className="text-button"
-            disabled={loading}
-            onClick={() => setCursors((v) => v.slice(0, -1))}
+            disabled={!!edge}
+            onClick={() => void retryEdge()}
           >
-            Более новые <ChevronRight size={14} />
+            Повторить загрузку
           </button>
-        )}
-      </div>
+        </div>
+      )}
       {readError && (
         <div className="inline-warning" role="alert">
           {readError}
@@ -910,16 +967,7 @@ function ChatDialog({
           </button>
         </div>
       )}
-      <div
-        className="bx-message-scroll"
-        ref={scroll}
-        onScroll={() => {
-          const el = scroll.current;
-          if (el)
-            bottom.current =
-              el.scrollHeight - el.scrollTop - el.clientHeight < 90;
-        }}
-      >
+      <div className="bx-message-scroll" ref={scroll} onScroll={onScroll}>
         {error && (
           <div className="inline-warning" role="alert">
             {error}
@@ -929,6 +977,23 @@ function ChatDialog({
             >
               Повторить
             </button>
+          </div>
+        )}
+        {!loading && verified && !!data.items.length && (
+          <div className="bx-history-edge">
+            {data.next ? (
+              <button
+                className="text-button"
+                disabled={!!edge}
+                onClick={() => void loadOlder()}
+              >
+                {edge === "older"
+                  ? "Загружаем историю…"
+                  : "Предыдущие сообщения"}
+              </button>
+            ) : (
+              <span>Начало переписки</span>
+            )}
           </div>
         )}
         {loading ? (
@@ -944,6 +1009,7 @@ function ChatDialog({
                   <div className="bx-message-day">{dayLabel(m.date!)}</div>
                 )}
               <article
+                data-history-message={m.id}
                 className={
                   "bx-bubble " +
                   (m.own ? "own " : "") +
@@ -1038,6 +1104,19 @@ function ChatDialog({
           ))
         ) : (
           !error && <Empty title="В диалоге пока нет сообщений" />
+        )}
+        {hasNewer && (
+          <div className="bx-history-edge">
+            <button
+              className="text-button"
+              disabled={!!edge}
+              onClick={() => void loadNewer()}
+            >
+              {edge === "newer"
+                ? "Загружаем сообщения…"
+                : "Более новые сообщения"}
+            </button>
+          </div>
         )}
       </div>
       <form

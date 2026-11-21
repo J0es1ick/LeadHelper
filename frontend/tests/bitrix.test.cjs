@@ -14,9 +14,62 @@ vm.runInNewContext(
       },
     },
   ).outputText,
-  { exports: m.exports, URL },
+  {
+    exports: m.exports,
+    require: (name) =>
+      require("./load-ts.cjs").load(
+        name.endsWith("context")
+          ? "src/shared/context.ts"
+          : "src/shared/work-rules.ts",
+      ),
+    URL,
+  },
 );
-const { departmentTree, sortMessages, plainRemoteText } = m.exports;
+const { departmentTree, sortMessages, plainRemoteText, chatSearchResults } =
+  m.exports;
+
+test("mention markers use native chat identity, retain older mentions and acknowledge only viewed IDs", () => {
+  const anchors = [
+    { id: "100", chatId: "42", kind: "mention" },
+    { id: "101", chatId: "42", kind: "reaction" },
+    { id: "102", chatId: "43", kind: "mention" },
+    { id: "103", chatId: "42", kind: "mention" },
+    { id: "103", chatId: "42", kind: "mention" },
+  ];
+  const ids = (chat, read) => m.exports.chatMentionIDs(chat, anchors, read).join(",");
+  assert.equal(ids({id:"chat42", messageId:"200", unread:0}), "100,103");
+  assert.equal(ids({id:"9",chatId:"42"}, new Set(["100"])), "103");
+  assert.equal(ids({id:"42"}), "");
+  assert.equal(ids({id:"chat43"}), "102");
+});
+
+test("employee search excludes participant-only group matches and places people first", () => {
+  const source = [
+    { id: "chat1", title: "Общий чат", text: "Анна Петрова" },
+    { id: "chat2", title: "Проект Анны" },
+    { id: "9", title: "Анна Петрова" },
+    { id: "chat3", title: "Анна — обсуждение" },
+    { id: "11", title: "Анна Иванова" },
+  ];
+  const result = chatSearchResults(source, "Анна");
+  assert.equal(result.map((item) => item.id).join(","), "9,11,chat3");
+  assert.equal(source[0].id, "chat1");
+  assert.strictEqual(chatSearchResults(source, "   "), source);
+});
+
+test("group title search supports partial words, case, whitespace and Cyrillic yo", () => {
+  const result = chatSearchResults(
+    [
+      { id: "chat1", title: "[B]ПРОЕКТ[/B] — Алёна" },
+      { id: "chat2", title: "Проект", text: "Алёна" },
+      { id: "chat3", title: "Другой чат" },
+      // Preserve native employee matches, including position/department matches.
+      { id: "7", title: "Сотрудник вне недавних диалогов" },
+    ],
+    "  ален   проек ",
+  );
+  assert.equal(result.map((item) => item.id).join(","), "7,chat1");
+});
 test("company tree keeps leaders, nested teams and orphan departments", () => {
   const nodes = departmentTree([
     { id: "1", parent: "0", headName: "Анна" },

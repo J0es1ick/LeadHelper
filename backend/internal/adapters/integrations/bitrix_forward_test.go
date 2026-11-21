@@ -87,3 +87,42 @@ func TestBitrixForwardTargetsArePagedAndReceiptsExcludeSelf(t *testing.T) {
 		t.Fatal(page, e)
 	}
 }
+
+func TestBitrixPortalSearchAcceptsKeyedAndWrappedUsers(t *testing.T) {
+	for _, result := range []string{
+		`[{"id":900,"name":"Outside recent chats","work_position":"Developer"}]`,
+		`{"900":{"id":900,"name":"Outside recent chats","work_position":"Developer"}}`,
+		`{"users":{"900":{"name":"Outside recent chats","work_position":"Developer"}}}`,
+	} {
+		t.Run(result[:min(15, len(result))], func(t *testing.T) {
+			calls := 0
+			srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				calls++
+				var args map[string]any
+				_ = json.NewDecoder(r.Body).Decode(&args)
+				if args["FIND"] != "Developer" || args["OFFSET"] != float64(0) {
+					t.Error(args)
+				}
+				switch {
+				case strings.Contains(r.URL.Path, "im.search.chat.list"):
+					fmt.Fprint(w, `{"result":[{"id":42,"name":"Project group"}]}`)
+				case strings.Contains(r.URL.Path, "im.search.user.list"):
+					fmt.Fprintf(w, `{"result":%s}`, result)
+				default:
+					t.Error("search fell back to recent chats", r.URL.Path)
+				}
+			}))
+			defer srv.Close()
+			b := &Bitrix{Webhook: srv.URL + "/rest/7/test/", Client: srv.Client()}
+			page, err := b.Browse(context.Background(), domain.RemoteQuery{Kind: "chat-targets", Search: "Developer"})
+			if err != nil || calls != 2 || len(page.Items) != 2 || page.Items[1].ID != "900" || page.Items[1].Text != "Developer" || !strings.Contains(page.Items[1].URL, "IM_DIALOG=900") {
+				t.Fatal(page, err, calls)
+			}
+		})
+	}
+	for _, raw := range []string{`false`, `{"unexpected":"value"}`, `{"900":false}`} {
+		if _, err := bitrixSearchRows(json.RawMessage(raw), 0); err == nil {
+			t.Fatal("malformed search accepted", raw)
+		}
+	}
+}

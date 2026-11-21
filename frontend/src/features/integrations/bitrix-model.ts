@@ -1,4 +1,21 @@
+import { workspaceTimezone } from "../../shared/work-rules";
 import type { RemoteItem } from "../../shared/types";
+
+// Bitrix also matches groups by participants. Keep its employee matches, but
+// only show groups whose own title matches; personal dialogs always come first.
+export function chatSearchResults(items: RemoteItem[], term: string) {
+  const normalize = (value: string) => value.toLowerCase().replace(/ё/g, "е");
+  const words = normalize(term).trim().split(/\s+/).filter(Boolean);
+  if (!words.length) return items;
+  const people = items.filter((item) => !item.id.startsWith("chat"));
+  const groups = items.filter((item) => {
+    if (!item.id.startsWith("chat")) return false;
+    const title = normalize(plainRemoteText(item.title));
+    return words.every((word) => title.includes(word));
+  });
+  return [...people, ...groups];
+}
+
 export interface DepartmentNode {
   item: RemoteItem;
   children: DepartmentNode[];
@@ -264,7 +281,7 @@ export function parseRemoteText(source = ""): RemoteTextNode[] {
       const value = Number(attribute(attrs)),
         d = new Date(value * 1000);
       if (Number.isFinite(value) && value > 0 && Number.isFinite(d.getTime()))
-        add(d.toLocaleString("ru-RU", { timeZone: "Europe/Moscow" }));
+        add(d.toLocaleString("ru-RU", { timeZone: workspaceTimezone() }));
       continue;
     }
     const n = {
@@ -287,4 +304,19 @@ export function parseRemoteText(source = ""): RemoteTextNode[] {
     ),
   );
   return root;
+}
+// Native anchors survive newer messages and ordinary unread-counter changes.
+export function chatMentionIDs(
+  chat: RemoteItem,
+  anchors: RemoteItem[],
+  read: ReadonlySet<string> = new Set(),
+) {
+  const chatId = chat.chatId || (chat.id.startsWith("chat") ? chat.id.slice(4) : "");
+  return [
+    ...new Set(
+      anchors
+        .filter((item) => item.kind === "mention" && !!chatId && item.chatId === chatId)
+        .map((item) => item.messageId || item.id),
+    ),
+  ].filter((id) => /^[1-9][0-9]*$/.test(id) && !read.has(id));
 }

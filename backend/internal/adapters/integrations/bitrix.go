@@ -134,6 +134,8 @@ func (b *Bitrix) Browse(ctx context.Context, q domain.RemoteQuery) (domain.Remot
 	var rows []map[string]any
 	method := ""
 	switch q.Kind {
+	case "chat-mentions":
+		return b.chatMentions(ctx)
 	case "chat-targets":
 		return b.chatTargets(ctx, q)
 	case "chat-receipts":
@@ -170,7 +172,7 @@ func (b *Bitrix) Browse(ctx context.Context, q domain.RemoteQuery) (domain.Remot
 				title = "Диалог " + id
 			}
 			avatar := b.avatarURL(r["avatar"], obj(r["user"])["avatar"], obj(r["chat"])["avatar"])
-			out.Items = append(out.Items, domain.RemoteItem{ID: id, Title: title, AvatarURL: avatar, Text: recentMessageText(msg), Author: str(msg["author_id"]), Date: providerTime(str(msg["date"])), Unread: integer(r["counter"]), MessageID: str(msg["id"]), ReadMessageID: str(r["last_id"]), Own: str(msg["author_id"]) == b.userID(), URL: b.base() + "/online/?IM_DIALOG=" + url.QueryEscape(id), Kind: "chat"})
+			out.Items = append(out.Items, domain.RemoteItem{ID: id, ChatID: str(r["chat_id"]), MentionMessageIDs: recentMentions(r, b.userID()), Title: title, AvatarURL: avatar, Text: recentMessageText(msg), Author: str(msg["author_id"]), Date: providerTime(str(msg["date"])), Unread: integer(r["counter"]), MessageID: str(msg["id"]), ReadMessageID: str(r["last_id"]), Own: str(msg["author_id"]) == b.userID(), URL: b.base() + "/online/?IM_DIALOG=" + url.QueryEscape(id), Kind: "chat"})
 		}
 		if (res.HasMore || res.HasMorePages) && len(out.Items) > 0 {
 			out.Next = out.Items[len(out.Items)-1].Date.Format(time.RFC3339)
@@ -182,11 +184,13 @@ func (b *Bitrix) Browse(ctx context.Context, q domain.RemoteQuery) (domain.Remot
 		}
 		args["DIALOG_ID"] = q.ID
 		args["LIMIT"] = 50
+		var before int64
 		if q.Cursor != "" && q.Kind != "message" {
-			n, e := remoteStart(q.Cursor)
-			if e != nil {
-				return out, e
+			n, e := strconv.ParseInt(q.Cursor, 10, 64)
+			if e != nil || n < 1 || n >= 1<<53 || strconv.FormatInt(n, 10) != q.Cursor {
+				return out, errors.New("Некорректная граница истории сообщений")
 			}
+			before = n
 			args["LAST_ID"] = n
 		}
 		if q.Kind == "message" {
@@ -211,15 +215,20 @@ func (b *Bitrix) Browse(ctx context.Context, q domain.RemoteQuery) (domain.Remot
 			names[str(u["id"])] = str(u["name"])
 			avatars[str(u["id"])] = b.avatarURL(u["avatar"], u["avatar_hr"])
 		}
-		min := int(^uint(0) >> 1)
+		seen := map[string]bool{}
 		for _, m := range res.Messages {
 			if q.Kind == "message" && str(m["id"]) != q.Cursor {
 				continue
 			}
-			n := integer(m["id"])
-			if n > 0 && n < min {
-				min = n
+			id := str(m["id"])
+			n, err := strconv.ParseInt(id, 10, 64)
+			if err != nil || n < 1 || n >= 1<<53 {
+				return out, errors.New("Битрикс24 вернул сообщение без корректного идентификатора")
 			}
+			if (before > 0 && n >= before) || seen[id] {
+				continue
+			}
+			seen[id] = true
 			author := names[str(m["author_id"])]
 			if author == "" {
 				author = "Участник " + str(m["author_id"])
@@ -238,14 +247,23 @@ func (b *Bitrix) Browse(ctx context.Context, q domain.RemoteQuery) (domain.Remot
 				out.Items[len(out.Items)-1].ForwardAuthor = names[str(forward["userId"])]
 			}
 		}
-		sort.Slice(out.Items, func(i, j int) bool { return out.Items[i].Date.After(out.Items[j].Date) })
+		// History boundaries use message IDs, not timestamps (imported messages
+		// and equal dates can otherwise skip records after truncation).
+		sort.Slice(out.Items, func(i, j int) bool {
+			a, _ := strconv.ParseInt(out.Items[i].ID, 10, 64)
+			b, _ := strconv.ParseInt(out.Items[j].ID, 10, 64)
+			return a > b
+		})
 		// Bitrix may exceed LIMIT to include unread messages. Keep response bounded.
 		if len(out.Items) > 50 {
 			out.Items = out.Items[:50]
-			min = integer(out.Items[49].ID)
 		}
-		if len(out.Items) >= 50 {
-			out.Next = strconv.Itoa(min)
+		if q.Kind == "messages" && len(out.Items) > 0 {
+			// Only an empty response confirms the end; short pages can still
+			// have older messages. Keep the cursor strictly decreasing.
+			out.Next = out.Items[len(out.Items)-1].ID
+		} else if q.Kind == "messages" && len(res.Messages) > 0 {
+			return out, errors.New("Битрикс24 повторил страницу истории. Повторите загрузку")
 		}
 		return out, nil
 	case "news":

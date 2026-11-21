@@ -214,6 +214,9 @@ func (p LiveBitrix) SendChat(ctx context.Context, id, text string) error {
 func (p LiveBitrix) ReadChat(ctx context.Context, id, messageID string) (domain.ChatRead, error) {
 	return p.Hub.bitrix().ReadChat(ctx, id, messageID)
 }
+func (p LiveBitrix) ReadChatMentions(ctx context.Context, id string, messages []string) error {
+	return p.Hub.bitrix().ReadChatMentions(ctx, id, messages)
+}
 
 type LiveConfluence struct{ Hub *Hub }
 

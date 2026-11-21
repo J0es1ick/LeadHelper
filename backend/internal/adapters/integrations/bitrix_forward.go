@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"leadhelper/internal/domain"
+	"sort"
 	"strconv"
 	"strings"
 	"unicode/utf8"
@@ -63,8 +64,12 @@ func (b *Bitrix) chatTargets(ctx context.Context, q domain.RemoteQuery) (domain.
 		return out, e
 	}
 	for _, kind := range []string{"chat", "user"} {
-		var rows []map[string]any
-		meta, e := b.callPage(ctx, "im.search."+kind+".list", map[string]any{"FIND": term, "OFFSET": offset, "LIMIT": 25}, &rows)
+		var raw json.RawMessage
+		meta, e := b.callPage(ctx, "im.search."+kind+".list", map[string]any{"FIND": term, "OFFSET": offset, "LIMIT": 25}, &raw)
+		if e != nil {
+			return out, e
+		}
+		rows, e := bitrixSearchRows(raw, 0)
 		if e != nil {
 			return out, e
 		}
@@ -88,8 +93,49 @@ func (b *Bitrix) chatTargets(ctx context.Context, q domain.RemoteQuery) (domain.
 				id = "chat" + id
 				text = "Групповой чат"
 			}
-			out.Items = append(out.Items, domain.RemoteItem{ID: id, Title: title, Text: text, Kind: "chat", AvatarURL: b.avatarURL(row["avatar"])})
+			out.Items = append(out.Items, domain.RemoteItem{ID: id, Title: title, Text: text, Kind: "chat", AvatarURL: b.avatarURL(row["avatar"]), URL: b.base() + "/online/?IM_DIALOG=" + id})
 		}
 	}
 	return out, nil
+}
+
+// Different portal versions serialize indexed search results as either a list
+// or a dictionary keyed by user/chat ID. Never mistake that dictionary for an
+// unavailable search or silently fall back to the recent conversations.
+func bitrixSearchRows(raw json.RawMessage, depth int) ([]map[string]any, error) {
+	var rows []map[string]any
+	if json.Unmarshal(raw, &rows) == nil {
+		return rows, nil
+	}
+	var object map[string]json.RawMessage
+	if depth > 2 || json.Unmarshal(raw, &object) != nil {
+		return nil, errors.New("Битрикс24: неверный формат результатов поиска")
+	}
+	for _, key := range []string{"items", "users", "chats"} {
+		if nested, ok := object[key]; ok {
+			return bitrixSearchRows(nested, depth+1)
+		}
+	}
+	for key, value := range object {
+		if !bitrixFileID.MatchString(key) {
+			if key == "next" || key == "total" {
+				continue
+			}
+			return nil, errors.New("Битрикс24: неверный формат результатов поиска")
+		}
+		var row map[string]any
+		if json.Unmarshal(value, &row) != nil || row == nil {
+			return nil, errors.New("Битрикс24: неверный формат результатов поиска")
+		}
+		if str(row["id"]) == "" {
+			row["id"] = key
+		}
+		rows = append(rows, row)
+	}
+	sort.Slice(rows, func(i, j int) bool {
+		a, _ := strconv.ParseInt(str(rows[i]["id"]), 10, 64)
+		b, _ := strconv.ParseInt(str(rows[j]["id"]), 10, 64)
+		return a > b
+	})
+	return rows, nil
 }

@@ -238,11 +238,25 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 18px 24px;
   background: var(--mail-day-bg, var(--mint));
   display: flex;
   flex-direction: column;
   gap: 13px;
+}
+.bx-history-edge {
+  flex: 0 0 auto;
+  min-height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+  font-size: 11px;
+}
+.bx-dialog > .bx-history-pages {
+  flex-shrink: 0;
+  align-items: center;
 }
 .bx-message-day {
   font-size: 10px;
@@ -1031,4 +1045,21 @@
 .bx-reference {
   justify-self: start;
   white-space: normal;
+}
+.bx-mention-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  gap: 3px;
+  min-width: 24px;
+  min-height: 24px;
+  padding: 3px 5px;
+  border-radius: 9px;
+  color: var(--green);
+  background: var(--mint);
+  border: 1px solid var(--line);
+  font-size: 10px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
 }
