@@ -1,0 +1,20 @@
+.recipient-field { position: relative; min-width: 0; }
+.recipient-field > label { display: block; margin-bottom: 8px; }
+.recipient-field > input { width: 100%; }
+.recipient-popover { position: absolute; top: calc(100% + 6px); inset-inline: 0; z-index: 10; border: 1px solid var(--line); border-radius: 16px; background: var(--white); color: var(--text); box-shadow: 0 16px 45px #0002; overflow: hidden; }
+.recipient-caption { padding: 12px 14px 6px; color: var(--muted); font-size: 11px; }
+.recipient-popover ul { list-style: none; padding: 4px; margin: 0; max-height: 270px; overflow: auto; }
+.recipient-popover li { display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 11px; cursor: pointer; }
+.recipient-popover li[aria-selected="true"] { background: var(--mint); }
+.recipient-popover li > span { min-width: 0; }
+.recipient-popover strong, .recipient-popover small { display: block; overflow-wrap: anywhere; }
+.recipient-popover strong { font-size: 13px; }
+.recipient-popover small { margin-top: 3px; color: var(--muted); font-size: 12px; }
+.recipient-popover p { padding: 10px 14px; margin: 0; color: var(--muted); font-size: 12px; }
+.mail-writing-fields { display: grid; gap: 16px; }
+.mail-writing-fields textarea { display: block; width: 100%; margin-top: 8px; resize: vertical; }
+.mail-writing-fields .mail-writing-toggle { display: flex; align-items: center; gap: 10px; font-weight: 400; }
+.mail-writing-toggle input { flex: 0 0 auto; width: 17px; height: 17px; }
+.compose-writing { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.compose-writing .button { font-size: 12px; padding: 7px 12px; }
+.editor-body [data-mail-writing="signature"] { margin-top: 1em; }

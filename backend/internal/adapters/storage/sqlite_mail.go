@@ -141,7 +141,7 @@ func (r *SQLiteRepository) putMessage(ctx context.Context, tx *sql.Tx, m domain.
 			}
 		}
 	}
-	return nil
+	return indexMailContacts(ctx, tx, m)
 }
 func rebuildThread(ctx context.Context, tx *sql.Tx, id string) error {
 	if _, e := tx.ExecContext(ctx, "DELETE FROM thread_folders WHERE thread_id=?", id); e != nil {

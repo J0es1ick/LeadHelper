@@ -17,8 +17,10 @@ import (
 // SQLiteRepository stores mail separately from the small workspace document.
 // UI queries never deserialize the whole mailbox. The legacy JSON is retained.
 type SQLiteRepository struct {
-	db *sql.DB
-	mu sync.Mutex
+	db             *sql.DB
+	mu             sync.Mutex
+	contactCancel  context.CancelFunc
+	contactWorkers sync.WaitGroup
 }
 
 const mailSchema = `
@@ -63,6 +65,9 @@ func OpenSQLite(path, legacy string, seed domain.State) (*SQLiteRepository, erro
 		return nil, err
 	}
 	if _, err = db.Exec(mailSchema); err != nil {
+		return nil, err
+	}
+	if _, err = db.Exec(mailContactSchema); err != nil {
 		return nil, err
 	}
 	if _, err = db.Exec(jiraFeatureSchema); err != nil {
@@ -127,9 +132,19 @@ func OpenSQLite(path, legacy string, seed domain.State) (*SQLiteRepository, erro
 		return nil, err
 	}
 	ok = true
+	contactContext, cancel := context.WithCancel(context.Background())
+	r.contactCancel = cancel
+	r.contactWorkers.Add(1)
+	go r.backfillMailContacts(contactContext)
 	return r, nil
 }
-func (r *SQLiteRepository) Close() error { return r.db.Close() }
+func (r *SQLiteRepository) Close() error {
+	if r.contactCancel != nil {
+		r.contactCancel()
+		r.contactWorkers.Wait()
+	}
+	return r.db.Close()
+}
 func (r *SQLiteRepository) ViewCore(ctx context.Context) (domain.State, error) {
 	var st domain.State
 	var data string

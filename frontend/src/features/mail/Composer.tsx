@@ -13,12 +13,17 @@ import {
   Undo,
   Redo,
   RemoveFormatting,
+  Settings2,
 } from "lucide-react";
 import { useData } from "../../app/store";
 import { api, endpoint } from "../../shared/api";
 import { Modal } from "../../shared/ui";
 import type { Attachment, Message } from "../../shared/types";
 import { cleanHTML, plainHTML, resolveInline } from "./html";
+import { RecipientInput } from "./RecipientInput";
+import { normalizeRecipients } from "./recipients";
+import { composeOpening, defaultMailWriting, writingPartHTML } from "./mail-writing";
+import { MailWritingDialog } from "./MailWritingSettings";
 
 export function Composer({
   initial,
@@ -39,6 +44,7 @@ export function Composer({
     attachments: initial.attachments || [],
   });
   const [busy, setBusy] = useState(false),
+    [writingOpen, setWritingOpen] = useState(false),
     [savedId, setSavedId] = useState(initial.id || ""),
     [link, setLink] = useState<string | null>(null);
   const editor = useRef<HTMLDivElement>(null),
@@ -47,6 +53,8 @@ export function Composer({
     range = useRef<Range | null>(null);
   const attachments = useRef(form.attachments || []);
   const initialSource = useRef(initial);
+  const writing = state.settings.mailWriting || defaultMailWriting(state.settings.name);
+  const initialWriting = useRef(writing);
   const smtpMissing =
     !state.settings.demo && !state.mailConnection?.sendConfigured;
   function imageSource(src: string, files: Attachment[]) {
@@ -65,19 +73,41 @@ export function Composer({
     const value = initialSource.current;
     const el = editor.current;
     if (!el) return;
-    el.innerHTML = cleanHTML(
+    const html = cleanHTML(
       value.html || plainHTML(value.body || ""),
       (src) =>
         src.startsWith("cid:") && imageSource(src, value.attachments || [])
           ? src
           : null,
     );
+    const mode = value.id ? "draft" : value.inReplyTo || sourceId || /^(re|fwd?):/i.test(value.subject || "") ? "reply" : "new";
+    el.innerHTML = composeOpening(html, initialWriting.current, mode);
     el.querySelectorAll("img").forEach((img) => {
       const cid = img.getAttribute("src")!;
       img.dataset.contentId = cid.slice(4);
       img.src = imageSource(cid, value.attachments || [])!;
     });
   }, []);
+  function insertWriting(kind: "greeting" | "signature") {
+    const el = editor.current;
+    const text = writing[kind].trim();
+    if (!el || !text) { setWritingOpen(true); return; }
+    const own = el.cloneNode(true) as HTMLElement;
+    own.querySelectorAll("blockquote, [data-mail-quote]").forEach((n) => n.remove());
+    if (el.querySelector(`[data-mail-writing="${kind}"]`) || own.textContent?.replace(/\s/g, "").includes(text.replace(/\s/g, ""))) {
+      notify(kind === "greeting" ? "Приветствие уже есть в письме" : "Подпись уже есть в письме");
+      return;
+    }
+    const wrapper = document.createElement("div");
+    wrapper.innerHTML = writingPartHTML(text, kind);
+    const part = wrapper.firstElementChild!;
+    if (kind === "greeting") el.prepend(part);
+    else {
+      let quote: Element | null = el.querySelector("blockquote, [data-mail-quote]");
+      while (quote && quote.parentElement !== el) quote = quote.parentElement;
+      el.insertBefore(part, quote);
+    }
+  }
   function remember() {
     const s = window.getSelection();
     if (s?.rangeCount && editor.current?.contains(s.anchorNode))
@@ -136,7 +166,7 @@ export function Composer({
         api<Message>(
           "/mail/drafts" + (savedId ? "/" + endpoint(savedId) : ""),
           savedId ? "PUT" : "POST",
-          { ...form, ...content(), attachments: attachments.current },
+          { ...form, to: normalizeRecipients(form.to || ""), cc: normalizeRecipients(form.cc || ""), ...content(), attachments: attachments.current },
         ),
       );
       setSavedId(draft.id);
@@ -256,24 +286,8 @@ export function Composer({
         <p className="compose-from">
           От: {state.mailConnection?.email || state.settings.email}
         </p>
-        <label>
-          Кому
-          <input
-            aria-label="Кому"
-            required
-            value={form.to}
-            onChange={(e) => setForm({ ...form, to: e.target.value })}
-            placeholder="name@company.ru, colleague@company.ru"
-          />
-        </label>
-        <label>
-          Копия
-          <input
-            value={form.cc}
-            onChange={(e) => setForm({ ...form, cc: e.target.value })}
-            placeholder="Необязательно"
-          />
-        </label>
+        <RecipientInput label="Кому" required value={form.to || ""} other={form.cc || ""} disabled={busy} change={(to) => setForm((f) => ({ ...f, to }))} />
+        <RecipientInput label="Копия" value={form.cc || ""} other={form.to || ""} disabled={busy} change={(cc) => setForm((f) => ({ ...f, cc }))} />
         <label>
           Тема
           <input
@@ -285,6 +299,13 @@ export function Composer({
             placeholder="О чём письмо?"
           />
         </label>
+        <div className="compose-writing">
+          <span>Деловое письмо</span>
+          <button type="button" className="text-button" disabled={busy} onClick={() => insertWriting("greeting")}>Приветствие</button>
+          <button type="button" className="text-button" disabled={busy} onClick={() => insertWriting("signature")}>Подпись</button>
+          <button type="button" className="icon-button" aria-label="Настроить оформление писем" disabled={busy} onClick={() => setWritingOpen(true)}><Settings2 size={16} /></button>
+        </div>
+        {writingOpen && <MailWritingDialog close={() => setWritingOpen(false)} />}
         <div className="rich-editor">
           <div
             className="editor-toolbar"

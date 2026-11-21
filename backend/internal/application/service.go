@@ -197,7 +197,16 @@ func (s *Service) Settings(ctx context.Context, v domain.Settings) error {
 			return invalid("Неизвестный модуль")
 		}
 	}
-	return s.updateCore(ctx, func(st *domain.State) error { st.Settings = v; return nil })
+	if e := validateMailWriting(v.MailWriting); e != nil {
+		return e
+	}
+	return s.updateCore(ctx, func(st *domain.State) error {
+		if v.MailWriting == nil {
+			v.MailWriting = st.Settings.MailWriting
+		}
+		st.Settings = v
+		return nil
+	})
 }
 func validateTask(t domain.Task) error {
 	if strings.TrimSpace(t.Title) == "" || len(t.Title) > 300 {

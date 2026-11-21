@@ -2,6 +2,8 @@ import { BackupSettings } from "./BackupSettings";
 import { GettingStarted } from "../personal/GettingStarted";
 import { PersonalContexts } from "./PersonalContexts";
 import { MailAccountSettings } from "./MailAccountSettings";
+import { MailWritingFields } from "../mail/MailWritingSettings";
+import { defaultMailWriting } from "../mail/mail-writing";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { unchanged } from "../../shared/live";
 import {
@@ -119,6 +121,11 @@ export function Settings({ integrations }: { integrations: () => void }) {
           <PersonalContexts />
           <BackupSettings />
           <MailAccountSettings />
+          <section className="panel settings-section">
+            <h2>Оформление писем</h2>
+            <p>Приветствие и подпись для деловой переписки.</p>
+            <MailWritingFields value={form.mailWriting || defaultMailWriting(form.name)} change={(mailWriting) => setForm({ ...form, mailWriting })} />
+          </section>
           <RoleSettings
             value={form.access}
             change={(access) => setForm({ ...form, access })}

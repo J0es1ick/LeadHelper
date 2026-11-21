@@ -136,6 +136,7 @@ export interface WorkspaceAccess {
   excludeLeads: boolean;
 }
 export interface Settings {
+  mailWriting?: import("../features/mail/mail-writing").MailWriting;
   workRules?: import("./work-rules").WorkRules;
   access?: {
     role: "auto" | "lead" | "contributor" | "";

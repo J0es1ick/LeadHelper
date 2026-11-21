@@ -170,6 +170,17 @@ func New(s *application.Service, static string) http.Handler {
 		e := s.PatchThread(r.Context(), r.PathValue("id"), r.URL.Query().Get("folder"), p)
 		respond(w, map[string]bool{"ok": e == nil}, e)
 	})
+	mux.HandleFunc("GET /api/mail/contacts", func(w http.ResponseWriter, r *http.Request) {
+		page, e := s.MailContacts(r.Context(), r.URL.Query().Get("q"))
+		respond(w, page, e)
+	})
+	mux.HandleFunc("PUT /api/settings/mail-writing", func(w http.ResponseWriter, r *http.Request) {
+		var value domain.MailWriting
+		if !decode(w, r, &value) {
+			return
+		}
+		respond(w, map[string]bool{"ok": true}, s.SetMailWriting(r.Context(), value))
+	})
 	mux.HandleFunc("GET /api/mail/{id}", func(w http.ResponseWriter, r *http.Request) {
 		m, ok := a.findMessage(w, r)
 		if ok {

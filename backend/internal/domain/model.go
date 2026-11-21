@@ -97,6 +97,7 @@ type Message struct {
 	Raw           []byte       `json:"-"`
 }
 type Settings struct {
+	MailWriting *MailWriting    `json:"mailWriting,omitempty"`
 	WorkRules   *WorkRules      `json:"workRules,omitempty"`
 	Access      AccessSettings  `json:"access"`
 	Name        string          `json:"name"`
