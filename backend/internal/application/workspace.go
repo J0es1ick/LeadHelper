@@ -143,10 +143,20 @@ func (s *Service) Calendar(ctx context.Context, from, to string) (domain.Calenda
 	if s.bitrix == nil || !s.bitrix.Configured() {
 		return domain.CalendarPage{}, invalid("Подключите Битрикс24 в разделе «Интеграции», чтобы видеть занятость")
 	}
-	out, e := s.bitrix.Calendar(ctx, from, to)
+	st, e := s.taskShell(ctx)
+	if e != nil {
+		return domain.CalendarPage{}, e
+	}
+	queryFrom, queryTo := from, to
+	if st.Settings.Rules().Timezone != "Europe/Moscow" {
+		queryFrom = a.AddDate(0, 0, -2).Format("2006-01-02")
+		queryTo = z.AddDate(0, 0, 2).Format("2006-01-02")
+	}
+	out, e := s.bitrix.Calendar(ctx, queryFrom, queryTo)
 	if e != nil {
 		return out, invalid(e.Error())
 	}
+	out.Timezone = st.Settings.Rules().Timezone
 	return out, nil
 }
 func (s *Service) SendChat(ctx context.Context, id, body string) error {

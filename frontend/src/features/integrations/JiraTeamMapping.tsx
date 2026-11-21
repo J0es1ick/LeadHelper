@@ -97,7 +97,8 @@ export function JiraTeamMapping() {
           </button>
           {!status?.members.length && (
             <p className="jira-team-help">
-              Сначала подключите состав в разделе «Загрузка команды».
+              Добавьте участников вручную, из таблицы или из Битрикса в разделе
+              «Загрузка команды».
             </p>
           )}
           <div className="jira-team-list">
@@ -107,7 +108,7 @@ export function JiraTeamMapping() {
                 <div className="jira-team-row" key={m.id}>
                   <div>
                     <strong>{m.name}</strong>
-                    <small>{m.email || "Email не указан в Битриксе"}</small>
+                    <small>{m.email || "Email не указан"}</small>
                   </div>
                   <div className={linked ? "jira-team-linked" : "muted"}>
                     {linked ? (
@@ -216,7 +217,7 @@ function JiraUserPicker({
     <Modal title="Пользователь Jira" onClose={busy ? () => {} : close}>
       <div className="form jira-user-picker">
         <p>
-          Сотрудник в Битриксе: <strong>{member.name}</strong>
+          Участник команды: <strong>{member.name}</strong>
         </p>
         <label>
           Имя, логин или email в Jira

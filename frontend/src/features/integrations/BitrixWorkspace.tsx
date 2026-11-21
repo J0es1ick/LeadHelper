@@ -1,3 +1,4 @@
+import { workspaceTimezone } from "../../shared/work-rules";
 import {
   Fragment,
   useCallback,
@@ -195,6 +196,7 @@ function validDate(date?: string) {
 function shortTime(date?: string) {
   return validDate(date)
     ? new Date(date!).toLocaleTimeString("ru-RU", {
+        timeZone: workspaceTimezone(),
         hour: "2-digit",
         minute: "2-digit",
       })

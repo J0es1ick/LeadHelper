@@ -1,4 +1,5 @@
 import { apiURL, scopeAPIResponse } from "./context";
+import { workspaceTimezone, getWorkRules } from "./work-rules";
 export class APIError extends Error {
   constructor(
     message: string,
@@ -52,26 +53,31 @@ export async function api<T>(
 export const endpoint = (id: string) => encodeURIComponent(id);
 export const dateKey = (date = new Date()) =>
   new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Europe/Moscow",
+    timeZone: workspaceTimezone(),
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
   }).format(date);
-export const parseDay = (value: string) => new Date(value + "T12:00:00+03:00");
+export const parseDay = (value: string) => new Date(value + "T12:00:00Z");
 export function shiftDay(value: string, n: number) {
   const d = parseDay(value);
-  d.setDate(d.getDate() + n);
-  return dateKey(d);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
 }
 export function weekStart(value = dateKey()) {
   const d = parseDay(value);
-  return shiftDay(value, -(d.getDay() + 6) % 7);
+  return shiftDay(value, -(d.getUTCDay() - getWorkRules().weekStart + 7) % 7);
 }
 export const dayLabel = (
   value: string,
   options: Intl.DateTimeFormatOptions = { day: "numeric", month: "short" },
 ) =>
-  value ? parseDay(value).toLocaleDateString("ru-RU", options) : "Без срока";
+  value
+    ? parseDay(value).toLocaleDateString("ru-RU", {
+        ...options,
+        timeZone: "UTC",
+      })
+    : "Без срока";
 export const initials = (name: string) =>
   name
     .split(" ")

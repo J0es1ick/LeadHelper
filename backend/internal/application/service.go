@@ -166,6 +166,19 @@ func (s *Service) visibleState(ctx context.Context, st domain.State) (domain.Sta
 	return st, nil
 }
 func (s *Service) Settings(ctx context.Context, v domain.Settings) error {
+	if v.WorkRules != nil {
+		clean := []string{}
+		for _, day := range v.WorkRules.Holidays {
+			day = strings.TrimSpace(day)
+			if day != "" && !slices.Contains(clean, day) {
+				clean = append(clean, day)
+			}
+		}
+		v.WorkRules.Holidays = clean
+	}
+	if e := v.Rules().Validate(); e != nil {
+		return invalid(e.Error())
+	}
 	if e := validateAccess(v.Access); e != nil {
 		return e
 	}
@@ -355,9 +368,38 @@ func (s *Service) SaveMember(ctx context.Context, id string, m domain.Member) (d
 		if strings.TrimSpace(m.Name) == "" || len(m.Name) > 120 || m.Capacity < 0 || m.Capacity > 80 {
 			return invalid("Укажите имя и доступность от 0 до 80 ч/нед.")
 		}
+		m.Name, m.Email = strings.TrimSpace(m.Name), strings.TrimSpace(m.Email)
+		if len(m.Role) > 200 || len(m.Groups) > 30 {
+			return invalid("Слишком длинная должность или слишком много групп")
+		}
+		if m.Email != "" {
+			if address, e := mail.ParseAddress(m.Email); e != nil || address.Address != m.Email {
+				return invalid("Некорректный email участника")
+			}
+		}
+		groups := []string{}
+		for _, group := range m.Groups {
+			group = strings.TrimSpace(group)
+			if len(group) > 120 {
+				return invalid("Название группы слишком длинное")
+			}
+			if group != "" && !slices.Contains(groups, group) {
+				groups = append(groups, group)
+			}
+		}
+		m.Groups = groups
+		if len(m.Absences) > 100 {
+			return invalid("Можно указать до 100 периодов отсутствия")
+		}
+		for _, a := range m.Absences {
+			if a.From == "" || a.To == "" || !validDate(a.From) || !validDate(a.To) || a.From > a.To || len(a.Reason) > 200 {
+				return invalid("Проверьте период отсутствия")
+			}
+		}
 		m.Demo = st.Settings.Demo
 		if id == "" {
-			m.Email, m.JiraUserID, m.JiraLogin, m.JiraName, m.JiraSite = "", "", "", "", ""
+			m.JiraUserID, m.JiraLogin, m.JiraName, m.JiraSite = "", "", "", ""
+			m.IsSelf, m.Selected = false, true
 			m.Source = ""
 			m.ExternalID = ""
 			m.AccountID = ""
@@ -373,14 +415,18 @@ func (s *Service) SaveMember(ctx context.Context, id string, m domain.Member) (d
 				m.ID = id
 				m.Color = old.Color
 				m.Source = old.Source
-				m.IsLead = old.IsLead
+				if old.Source != "" {
+					m.IsLead = old.IsLead
+				}
+				m.Selected = old.Selected
 				m.IsSelf = old.IsSelf
 				m.ExternalID = old.ExternalID
 				m.AccountID = old.AccountID
 				m.Inactive = old.Inactive
 				m.Departments = old.Departments
-				m.Email, m.JiraUserID, m.JiraLogin, m.JiraName, m.JiraSite = old.Email, old.JiraUserID, old.JiraLogin, old.JiraName, old.JiraSite
+				m.JiraUserID, m.JiraLogin, m.JiraName, m.JiraSite = old.JiraUserID, old.JiraLogin, old.JiraName, old.JiraSite
 				if old.Source == "bitrix" {
+					m.Email = old.Email
 					m.Name = old.Name
 					m.Role = old.Role
 				}

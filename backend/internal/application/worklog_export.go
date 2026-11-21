@@ -62,10 +62,15 @@ func (s *Service) exportRoster(ctx context.Context, ids []string) (ports.JiraWor
 		return nil, nil, nil, "", invalid("У выбранных сотрудников нет сопоставления с Jira. Настройте его в интеграциях")
 	}
 	sort.Slice(selected, func(i, j int) bool { return strings.ToLower(selected[i].Name) < strings.ToLower(selected[j].Name) })
-	return p, selected, available, p.SiteID() + ":" + jiraMembersFingerprint(selected), nil
+	return p, selected, available, p.SiteID() + ":" + jiraMembersFingerprint(selected) + ":" + st.Settings.Rules().Timezone, nil
 }
 
 func (s *Service) StartWorklogExport(ctx context.Context, in domain.WorklogExportRequest) (domain.WorklogExportStatus, error) {
+	var contextErr error
+	ctx, contextErr = s.RulesContext(ctx)
+	if contextErr != nil {
+		return domain.WorklogExportStatus{}, contextErr
+	}
 	periods, e := domain.WorklogExportPeriods(in)
 	if e != nil {
 		return domain.WorklogExportStatus{}, invalid(e.Error())
@@ -103,7 +108,7 @@ func (s *Service) StartWorklogExport(ctx context.Context, in domain.WorklogExpor
 		delete(s.exportJobs, oldest)
 	}
 	status := domain.WorklogExportStatus{ID: ID("hours-"), State: "running", Chunks: (days + 30) / 31, Employees: len(members), Missing: len(members) - len(mapped)}
-	run, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
+	run, cancel := context.WithTimeout(domain.WithWorkRules(context.Background(), domain.RulesFromContext(ctx)), 10*time.Minute)
 	job := &worklogExportJob{status: status, created: time.Now(), cancel: cancel, active: true, memberIDs: append([]string{}, in.MemberIDs...)}
 	s.exportJobs[status.ID] = job
 	s.exportWG.Add(1)
@@ -136,7 +141,7 @@ func (s *Service) finishWorklogExport(job *worklogExportJob, report domain.Workl
 	job.status.State = "ready"
 }
 func (s *Service) collectWorklogExport(ctx context.Context, in domain.WorklogExportRequest, periods []domain.WorklogPeriod, p ports.JiraWorklogSource, members, mapped []domain.Member, fingerprint string, progress func(int)) (domain.WorklogExportReport, error) {
-	out := domain.WorklogExportReport{From: in.From, To: in.To, Periods: periods, Rows: []domain.WorklogExportRow{}, Missing: len(members) - len(mapped)}
+	out := domain.WorklogExportReport{Timezone: domain.RulesFromContext(ctx).Timezone, From: in.From, To: in.To, Periods: periods, Rows: []domain.WorklogExportRow{}, Missing: len(members) - len(mapped)}
 	// Keep only the fields needed for totals. A worklog moved during a long export
 	// replaces its earlier occurrence instead of being counted twice.
 	type entry struct {

@@ -24,6 +24,7 @@ import { NavigationChooser } from "../../app/navigation";
 import { NotificationSettings } from "../../app/notifications";
 import { CalendarReminderSettings } from "../../app/calendar-reminders";
 import { RoleSettings } from "./RoleSettings";
+import { WorkRulesSettings } from "./WorkRulesSettings";
 const modules = [
   {
     id: "projects",
@@ -117,6 +118,10 @@ export function Settings({ integrations }: { integrations: () => void }) {
           <RoleSettings
             value={form.access}
             change={(access) => setForm({ ...form, access })}
+          />
+          <WorkRulesSettings
+            value={form.workRules}
+            change={(workRules) => setForm({ ...form, workRules })}
           />
           <section className="panel settings-section">
             <h2>Профиль и пространство</h2>

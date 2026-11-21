@@ -1,3 +1,4 @@
+import { availableHours } from "../../shared/work-rules";
 import { useState, type CSSProperties } from "react";
 import {
   ArrowUpRight,
@@ -82,7 +83,10 @@ export function Dashboard({
       (actual ? metrics?.worklogHours?.[m.id] : metrics?.memberHours[m.id]) ||
       0,
   }));
-  const totalCapacity = currentMembers.reduce((n, m) => n + m.capacity, 0);
+  const totalCapacity = currentMembers.reduce(
+    (n, m) => n + availableHours(m, start, end),
+    0,
+  );
   const hours = workloads.reduce((n, w) => n + w.hours, 0);
   const percent = totalCapacity ? Math.round((hours / totalCapacity) * 100) : 0;
   const toggle = (t: Task) =>
@@ -347,21 +351,30 @@ export function Dashboard({
                           width:
                             Math.min(
                               100,
-                              m.capacity ? (h / m.capacity) * 100 : h ? 100 : 0,
+                              availableHours(m, start, end)
+                                ? (h / availableHours(m, start, end)) * 100
+                                : h
+                                  ? 100
+                                  : 0,
                             ) + "%",
                         }}
-                        className={h > m.capacity ? "too-much" : ""}
+                        className={
+                          h > availableHours(m, start, end) ? "too-much" : ""
+                        }
                       />
                     </div>
                     <span
-                      className={"hours " + (h > m.capacity ? "overdue" : "")}
+                      className={
+                        "hours " +
+                        (h > availableHours(m, start, end) ? "overdue" : "")
+                      }
                     >
                       {actualMissing
                         ? "—"
                         : h.toLocaleString("ru-RU", {
                             maximumFractionDigits: 2,
                           })}
-                      <span> / {m.capacity} ч</span>
+                      <span> / {availableHours(m, start, end)} ч</span>
                     </span>
                   </div>
                 ))}
@@ -369,7 +382,9 @@ export function Dashboard({
               {!currentMembers.length && (
                 <Empty title="Добавьте участников команды" />
               )}
-              {workloads.some((w) => w.hours > w.member.capacity) && (
+              {workloads.some(
+                (w) => w.hours > availableHours(w.member, start, end),
+              ) && (
                 <div className="inline-warning">
                   <AlertCircle size={15} />
                   Есть перегрузка: перераспределите задачи до начала недели.

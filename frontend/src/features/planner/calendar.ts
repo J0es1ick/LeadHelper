@@ -1,8 +1,11 @@
+import { workspaceTimezone, zonedTime } from "../../shared/work-rules";
 import type { CalendarEvent } from "../../shared/types";
 export function dayBounds(day: string) {
+  const next = new Date(day + "T12:00:00Z");
+  next.setUTCDate(next.getUTCDate() + 1);
   return [
-    Date.parse(day + "T00:00:00+03:00"),
-    Date.parse(day + "T00:00:00+03:00") + 86400000,
+    zonedTime(day).getTime(),
+    zonedTime(next.toISOString().slice(0, 10)).getTime(),
   ] as const;
 }
 export function eventsForDay(events: CalendarEvent[], day: string) {
@@ -35,7 +38,7 @@ export function occupiedMinutes(events: CalendarEvent[], day: string) {
 }
 export const clock = (value: string) =>
   new Date(value).toLocaleTimeString("ru-RU", {
-    timeZone: "Europe/Moscow",
+    timeZone: workspaceTimezone(),
     hour: "2-digit",
     minute: "2-digit",
   });

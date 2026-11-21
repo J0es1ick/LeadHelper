@@ -1,4 +1,5 @@
 import { apiURL } from "../../shared/context";
+import { workspaceTimezone } from "../../shared/work-rules";
 import { useEffect, useRef, useState } from "react";
 import { Download, Plus, X } from "lucide-react";
 import { useData } from "../../app/store";
@@ -186,8 +187,8 @@ export function WorklogExport({
     >
       <div className="worklog-export">
         <p className="muted">
-          Фактические списания Jira по сотрудникам команды. Даты — по Москве;
-          обе границы периода включены.
+          Фактические списания Jira по сотрудникам команды. Часовой пояс:{" "}
+          {workspaceTimezone()}; обе границы периода включены.
         </p>
         <fieldset disabled={!!busy || downloading}>
           <div className="export-dates">

@@ -10,10 +10,14 @@ import (
 	"strings"
 )
 
+func teamMemberKnown(st domain.State, m domain.Member) bool {
+	return m.IsSelf || (m.Source == "" && !strings.HasPrefix(m.ID, "jira-")) || m.Selected || (m.Source == "bitrix" && st.TeamSync.LastSuccessAt != nil && m.AccountID == st.TeamSync.AccountID)
+}
+
 func jiraMembers(st domain.State) []domain.Member {
 	out := []domain.Member{}
 	for _, m := range allMembers(st) {
-		if !m.Demo && !m.Inactive && memberVisible(st, m.ID) && (m.IsSelf || (st.TeamSync.LastSuccessAt != nil && m.Source == "bitrix" && m.AccountID == st.TeamSync.AccountID)) {
+		if !m.Demo && !m.Inactive && memberVisible(st, m.ID) && teamMemberKnown(st, m) {
 			out = append(out, m)
 		}
 	}
@@ -80,7 +84,7 @@ func setJiraLink(st *domain.State, memberID, site string, u domain.JiraUser) err
 	}
 	found := -1
 	for i, m := range st.Members {
-		if m.Demo || m.Inactive || m.Source != "bitrix" || m.AccountID != st.TeamSync.AccountID {
+		if m.Demo || m.Inactive || !teamMemberKnown(*st, m) {
 			continue
 		}
 		if m.ID == memberID {
@@ -157,11 +161,11 @@ func (s *Service) resolveJiraTeam(ctx context.Context, p ports.TeamTaskSource) (
 	}
 	members := jiraMembers(st)
 	if len(members) == 0 {
-		return nil, invalid("Нет действующей команды из Битрикса. Обновите состав в «Загрузке команды»")
+		return nil, invalid("Добавьте участников вручную или подключите справочник в «Загрузке команды»")
 	}
 	needEmails := false
 	for _, m := range members {
-		if (m.JiraSite != p.SiteID() || m.JiraUserID == "") && m.Email == "" {
+		if m.Source == "bitrix" && (m.JiraSite != p.SiteID() || m.JiraUserID == "") && m.Email == "" {
 			needEmails = true
 		}
 	}

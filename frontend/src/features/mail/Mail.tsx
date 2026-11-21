@@ -1,3 +1,4 @@
+import { workspaceTimezone } from "../../shared/work-rules";
 import { apiURL } from "../../shared/context";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { poll, unchanged } from "../../shared/live";
@@ -414,6 +415,7 @@ export function Mail({ focusId }: { focusId?: string }) {
                         </strong>
                         <time>
                           {new Date(m.date).toLocaleTimeString("ru-RU", {
+                            timeZone: workspaceTimezone(),
                             hour: "2-digit",
                             minute: "2-digit",
                           })}

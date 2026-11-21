@@ -102,10 +102,11 @@ func (s *Service) SyncTeam(ctx context.Context, enableAuto bool) (domain.TeamSyn
 		}
 		incoming := map[string]domain.TeamPerson{}
 		if person := snapshot.Self; person != nil {
-			self := domain.Member{ID: account + "-user-" + person.ID, Source: "bitrix", ExternalID: person.ID, AccountID: account, Capacity: 40, Color: "#497968", IsSelf: true}
+			self := domain.Member{ID: account + "-user-" + person.ID, Source: "bitrix", ExternalID: person.ID, AccountID: account, Capacity: current.Settings.Rules().HoursPerDay * float64(len(current.Settings.Rules().WorkDays)), Color: "#497968", IsSelf: true}
 			if old := current.Self; old != nil && (old.ID == self.ID || old.Source == "jira") {
 				self.JiraSite, self.JiraUserID, self.JiraLogin, self.JiraName = old.JiraSite, old.JiraUserID, old.JiraLogin, old.JiraName
 				self.Capacity = old.Capacity
+				self.Absences, self.Groups, self.Selected = old.Absences, old.Groups, old.Selected
 				for i := range current.Tasks {
 					if !current.Tasks[i].Demo && current.Tasks[i].AssigneeID == old.ID {
 						current.Tasks[i].AssigneeID = self.ID
@@ -148,7 +149,7 @@ func (s *Service) SyncTeam(ctx context.Context, enableAuto bool) (domain.TeamSyn
 			if person.ID == snapshot.ManagerID || found[person.ID] {
 				continue
 			}
-			current.Members = append(current.Members, domain.Member{ID: account + "-user-" + person.ID, Source: "bitrix", ExternalID: person.ID, AccountID: account, Name: person.Name, Email: person.Email, Role: person.Role, Departments: person.Departments, IsLead: person.IsLead, Capacity: 40, Color: "#497968"})
+			current.Members = append(current.Members, domain.Member{ID: account + "-user-" + person.ID, Source: "bitrix", ExternalID: person.ID, AccountID: account, Name: person.Name, Email: person.Email, Role: person.Role, Departments: person.Departments, IsLead: person.IsLead, Capacity: current.Settings.Rules().HoursPerDay * float64(len(current.Settings.Rules().WorkDays)), Color: "#497968"})
 		}
 		completed := time.Now().UTC()
 		current.TeamSync.AccountID = account

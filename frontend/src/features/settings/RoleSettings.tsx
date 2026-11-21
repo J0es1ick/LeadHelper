@@ -1,3 +1,5 @@
+import { usePersonalPage } from "../personal/use-personal";
+import type { Member } from "../../shared/types";
 import { useState } from "react";
 import { RefreshCw, ShieldCheck } from "lucide-react";
 import { useData } from "../../app/store";
@@ -30,6 +32,8 @@ export function RoleSettings({
 }) {
   const { state, act } = useData();
   const access = workspaceAccess(state);
+  const roster = usePersonalPage<Member[]>("/personal/roster");
+  const people = roster.data || state.members;
   const config = value || {
     role: "auto",
     profession: "auto",
@@ -58,7 +62,7 @@ export function RoleSettings({
   return (
     <section className="panel settings-section role-settings">
       <h2>
-        <ShieldCheck size={20} /> Роль и рабочее пространство
+        <ShieldCheck size={20} /> Личный рабочий профиль
       </h2>
       <p>
         Руководитель любой специализации работает с командой. Исполнитель — со
@@ -136,9 +140,103 @@ export function RoleSettings({
         </label>
       )}
       <p className="muted">
-        Специализация не определяет подчинение: лиды разработки, аналитики, QA и
-        других направлений используют один режим руководителя.
+        Профиль определяет ваш личный вид приложения. Доступ к данным и
+        действиям во внешних сервисах определяется подключёнными аккаунтами.
       </p>
+      <label className="role-analysis-option">
+        <input
+          type="checkbox"
+          checked={!!config.custom}
+          onChange={(e) =>
+            change({
+              ...config,
+              custom: e.target.checked
+                ? {
+                    teamRead: access.teamRead,
+                    teamManage: access.teamManage,
+                    projects: access.projects,
+                    excludeLeads: access.excludeLeads,
+                  }
+                : undefined,
+            })
+          }
+        />
+        <span>
+          <strong>Настроить возможности отдельно</strong>
+          <small>Использовать свой набор функций поверх шаблона профиля.</small>
+        </span>
+      </label>
+      {config.custom && (
+        <div className="personal-capabilities">
+          {(
+            [
+              ["teamRead", "Просмотр команды и её времени"],
+              ["teamManage", "Планирование команды и локальное редактирование"],
+              ["projects", "Проекты и связанные материалы"],
+              ["excludeLeads", "Исключать руководителей из командных сводок"],
+            ] as const
+          ).map(([key, label]) => (
+            <label className="role-analysis-option" key={key}>
+              <input
+                type="checkbox"
+                checked={config.custom![key]}
+                onChange={(e) =>
+                  change({
+                    ...config,
+                    custom: { ...config.custom!, [key]: e.target.checked },
+                  })
+                }
+              />
+              <span>{label}</span>
+            </label>
+          ))}
+          <label>
+            Личная выборка участников
+            <select
+              multiple
+              size={Math.min(7, Math.max(3, people.length))}
+              value={config.custom.memberIds || []}
+              onChange={(e) =>
+                change({
+                  ...config,
+                  custom: {
+                    ...config.custom!,
+                    memberIds: [...e.target.selectedOptions].map(
+                      (o) => o.value,
+                    ),
+                  },
+                })
+              }
+            >
+              {people
+                .filter((m) => !m.isSelf && !m.inactive)
+                .map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.name}
+                  </option>
+                ))}
+            </select>
+            <small>
+              Без выбора — все доступные участники. Ваши задачи и время остаются
+              видимыми.
+            </small>
+          </label>
+          {!!config.custom.memberIds?.length && (
+            <button
+              type="button"
+              className="text-button"
+              onClick={() =>
+                change({
+                  ...config,
+                  custom: { ...config.custom!, memberIds: [] },
+                })
+              }
+            >
+              Сбросить выборку
+            </button>
+          )}
+        </div>
+      )}
       <button
         className="button small"
         type="button"

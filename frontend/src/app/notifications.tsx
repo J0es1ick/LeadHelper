@@ -1,4 +1,5 @@
 import { contextStorageKey } from "../shared/context";
+import { workspaceTimezone } from "../shared/work-rules";
 import { useEffect, useRef, useState } from "react";
 import {
   Bell,
@@ -258,13 +259,13 @@ export function Notifications({
                   <p>{notificationText(n, "text")}</p>
                   <small>
                     {new Date(n.at).toLocaleString("ru-RU", {
-                      timeZone: "Europe/Moscow",
+                      timeZone: workspaceTimezone(),
                       day: "numeric",
                       month: "short",
                       hour: "2-digit",
                       minute: "2-digit",
                     })}{" "}
-                    МСК
+                    {workspaceTimezone()}
                   </small>
                 </span>
                 {!n.read && <i />}

@@ -270,7 +270,7 @@ func (s *Service) worklogContext(ctx context.Context) (ports.JiraWorklogSource, 
 	if missing > 0 {
 		warning = fmt.Sprintf("Без сопоставления с Jira: %d. Их часы пока не загружаются; настройте команду в интеграциях", missing)
 	}
-	scope := fmt.Sprintf("%s-%x", p.SiteID(), sha256.Sum256([]byte(jiraMembersFingerprint(members))))
+	scope := fmt.Sprintf("%s-%x", p.SiteID(), sha256.Sum256([]byte(jiraMembersFingerprint(members)+"|"+st.Settings.Rules().Timezone)))
 	return p, repo, members, scope, warning, nil
 }
 func worklogDates(from, to string) error {
@@ -285,7 +285,12 @@ func worklogDates(from, to string) error {
 	return nil
 }
 func (s *Service) JiraWorklogWeek(ctx context.Context, from, to string) (domain.WorklogWeek, error) {
-	out := domain.WorklogWeek{Cells: []domain.WorklogCell{}, Timezone: "Europe/Moscow"}
+	var contextErr error
+	ctx, contextErr = s.RulesContext(ctx)
+	if contextErr != nil {
+		return domain.WorklogWeek{}, contextErr
+	}
+	out := domain.WorklogWeek{Cells: []domain.WorklogCell{}, Timezone: domain.RulesFromContext(ctx).Timezone}
 	if e := worklogDates(from, to); e != nil {
 		return out, e
 	}
@@ -298,6 +303,11 @@ func (s *Service) JiraWorklogWeek(ctx context.Context, from, to string) (domain.
 	return out, e
 }
 func (s *Service) SyncJiraWorklogs(ctx context.Context, from, to string, force bool) (domain.WorklogWeek, error) {
+	var contextErr error
+	ctx, contextErr = s.RulesContext(ctx)
+	if contextErr != nil {
+		return domain.WorklogWeek{}, contextErr
+	}
 	if e := worklogDates(from, to); e != nil {
 		return domain.WorklogWeek{}, e
 	}
@@ -369,7 +379,7 @@ func (s *Service) runWorklogWorker(ctx context.Context) {
 	for {
 		st, e := s.taskShell(ctx)
 		if e == nil && !st.Settings.Demo && st.Settings.Modules["team"] && st.Settings.Modules["jira"] {
-			_, from, to := moscowWeek()
+			_, from, to := st.Settings.Rules().Week(time.Now())
 			c, cancel := context.WithTimeout(ctx, 90*time.Second)
 			_, _ = s.SyncJiraWorklogs(c, from, to, false)
 			cancel()

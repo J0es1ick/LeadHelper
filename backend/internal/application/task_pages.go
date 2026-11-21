@@ -172,9 +172,7 @@ func (s *Service) TaskStatus(ctx context.Context, id, status string) error {
 	})
 }
 func moscowWeek() (string, string, string) {
-	now := time.Now().In(time.FixedZone("MSK", 10800))
-	start := now.AddDate(0, 0, -(int(now.Weekday())+6)%7)
-	return now.Format("2006-01-02"), start.Format("2006-01-02"), start.AddDate(0, 0, 6).Format("2006-01-02")
+	return domain.DefaultWorkRules().Week(time.Now())
 }
 func (s *Service) WorkspaceState(ctx context.Context) (domain.State, error) {
 	st, e := s.taskShell(ctx)
@@ -197,7 +195,8 @@ func (s *Service) WorkspaceState(ctx context.Context) (domain.State, error) {
 	if e != nil {
 		return st, e
 	}
-	today, from, to := moscowWeek()
+	today, from, to := st.Settings.Rules().Week(time.Now())
+	ctx = domain.WithWorkRules(ctx, st.Settings.Rules())
 	q := domain.TaskQuery{Demo: st.Settings.Demo, Personal: "all", Assignee: "all", Sources: []string{"local"}}
 	q = restrictTaskQuery(st, q)
 	if st.Settings.Modules["jira"] {

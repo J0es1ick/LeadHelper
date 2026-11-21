@@ -1,3 +1,4 @@
+import { workspaceTimezone, zonedTime } from "../shared/work-rules";
 import type { CalendarEvent, InboxNotification } from "../shared/types";
 
 export type ReminderPreferences = {
@@ -60,9 +61,8 @@ export function dueReminders(
     let offset: number | undefined;
     if (event.allDay) {
       if (!preferences.allDay) continue;
-      const due = Date.parse(
-        event.start.slice(0, 10) + "T" + preferences.allDayTime + ":00+03:00",
-      );
+      const [hour, minute] = preferences.allDayTime.split(":").map(Number);
+      const due = zonedTime(event.start.slice(0, 10), hour, minute).getTime();
       if (now < due || now - due > 3600000) continue;
       offset = -1;
     } else {
@@ -74,7 +74,7 @@ export function dueReminders(
     }
     const key = reminderEventKey(event);
     const clock = new Date(start).toLocaleTimeString("ru-RU", {
-      timeZone: "Europe/Moscow",
+      timeZone: workspaceTimezone(),
       hour: "2-digit",
       minute: "2-digit",
     });
@@ -82,7 +82,7 @@ export function dueReminders(
     const when = event.allDay
       ? "Событие на весь день"
       : remaining
-        ? `Через ${remaining} мин · ${clock} МСК`
+        ? `Через ${remaining} мин · ${clock}`
         : "Событие начинается";
     candidates.push({
       id: key + ":" + (event.allDay ? preferences.allDayTime : offset),
@@ -90,7 +90,7 @@ export function dueReminders(
       title: event.title,
       text: when + (event.location ? " · " + event.location : ""),
       target: new Intl.DateTimeFormat("en-CA", {
-        timeZone: "Europe/Moscow",
+        timeZone: workspaceTimezone(),
         year: "numeric",
         month: "2-digit",
         day: "2-digit",

@@ -36,6 +36,8 @@ func New(s *application.Service, static string) http.Handler {
 	mux.HandleFunc("GET /api/state", func(w http.ResponseWriter, r *http.Request) { v, e := s.WorkspaceState(r.Context()); respond(w, v, e) })
 	mux.HandleFunc("POST /api/profile/refresh", func(w http.ResponseWriter, r *http.Request) { v, e := s.RefreshProfile(r.Context()); respond(w, v, e) })
 	a.taskRoutes(mux)
+	a.personalRoutes(mux)
+	a.teamImportRoutes(mux)
 	a.jiraFeatureRoutes(mux)
 	a.worklogExportRoutes(mux)
 	mux.HandleFunc("POST /api/bitrix/chats/{id}/files", a.bitrixUpload)

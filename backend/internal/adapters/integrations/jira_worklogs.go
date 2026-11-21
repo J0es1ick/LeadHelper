@@ -33,13 +33,13 @@ func (j *Jira) FetchWorklogs(ctx context.Context, members []domain.Member, from,
 	if len(authors) == 0 {
 		return nil, fmt.Errorf("Сначала сопоставьте участников команды с Jira в интеграциях")
 	}
-	loc, _ := time.LoadLocation("Europe/Moscow")
+	loc := domain.RulesFromContext(ctx).Location()
 	first, e := time.ParseInLocation("2006-01-02", from, loc)
 	if e != nil {
 		return nil, e
 	}
 	last, e := time.ParseInLocation("2006-01-02", to, loc)
-	if e != nil || last.Before(first) || last.Sub(first) > 30*24*time.Hour {
+	if e != nil || last.Before(first) || last.After(first.AddDate(0, 0, 30)) {
 		return nil, fmt.Errorf("Выберите не более 31 дня")
 	}
 	// Jira evaluates JQL dates in the querying user's timezone. Widen the search and

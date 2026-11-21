@@ -66,12 +66,19 @@ func Worklogs(report domain.WorklogExportReport) ([]byte, error) {
 		fmt.Fprintf(&sheet, `<v>%s</v></c>`, strconv.FormatFloat(float64(seconds)/3600, 'f', -1, 64))
 	}
 	dateLabel := func(value string) string { d, _ := time.Parse("2006-01-02", value); return d.Format("02.01.2006") }
-	note := fmt.Sprintf("Сотрудников: %d. Часы по автору списания и дате работы в Jira (Москва).", len(report.Rows))
+	zone := report.Timezone
+	if zone == "" {
+		zone = domain.DefaultWorkRules().Timezone
+	}
+	note := fmt.Sprintf("Сотрудников: %d. Часы по автору списания и дате работы в Jira (%s).", len(report.Rows), zone)
 	coverage := "Ноль означает отсутствие списаний за выбранные даты. Часы в каждом подпериоде считаются отдельно."
 	if report.Missing > 0 {
 		coverage = fmt.Sprintf("Нет данных у %d сотрудников без сопоставления с Jira. Их ячейки пусты; итог включает только доступные данные.", report.Missing)
 	}
-	loc, _ := time.LoadLocation("Europe/Moscow")
+	loc, err := time.LoadLocation(zone)
+	if err != nil {
+		loc = time.UTC
+	}
 	info := []struct {
 		text   string
 		style  int
@@ -79,7 +86,7 @@ func Worklogs(report domain.WorklogExportReport) ([]byte, error) {
 	}{
 		{"Затраченное время команды", 1, 34},
 		{"Период: " + dateLabel(report.From) + " — " + dateLabel(report.To) + " включительно. Единица: десятичные часы.", 2, 25},
-		{"Источник: Jira. Выгружено " + report.GeneratedAt.In(loc).Format("02.01.2006 15:04") + " МСК.", 2, 25},
+		{"Источник: Jira. Выгружено " + report.GeneratedAt.In(loc).Format("02.01.2006 15:04") + " " + zone + ".", 2, 25},
 		{note, 2, 30}, {coverage, 2, 42},
 	}
 	for i, r := range info {

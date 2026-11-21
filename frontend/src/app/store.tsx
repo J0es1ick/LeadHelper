@@ -10,6 +10,7 @@ import {
 import { api } from "../shared/api";
 import { poll, unchanged } from "../shared/live";
 import type { State } from "../shared/types";
+import { configureWorkRules } from "../shared/work-rules";
 type Context = {
   state: State | null;
   loading: boolean;
@@ -35,6 +36,7 @@ export function Provider({ children }: { children: ReactNode }) {
     try {
       const value = await api<State>("/state", "GET", undefined, signal);
       if (!signal?.aborted && version === refreshVersion.current) {
+        configureWorkRules(value.settings.workRules);
         setState((old) => unchanged(old, value));
         setError("");
       }

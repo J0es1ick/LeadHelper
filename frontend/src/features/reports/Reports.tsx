@@ -1,3 +1,4 @@
+import { apiURL } from "../../shared/context";
 import { useEffect, useRef, useState } from "react";
 import { poll, unchanged } from "../../shared/live";
 import { Download, FileBarChart, RefreshCw } from "lucide-react";
@@ -90,7 +91,7 @@ export function Reports({ edit }: { edit: (t: Task) => void }) {
           </button>
           <a
             className={"button primary " + (!report || busy ? "disabled" : "")}
-            href={"/api/reports/export?" + query}
+            href={apiURL("/api/reports/export?") + query}
           >
             <Download size={16} />
             Выгрузить CSV

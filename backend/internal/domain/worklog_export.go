@@ -27,6 +27,7 @@ type WorklogExportRow struct {
 	Total     int64   `json:"total"`
 }
 type WorklogExportReport struct {
+	Timezone    string             `json:"timezone"`
 	From        string             `json:"from"`
 	To          string             `json:"to"`
 	GeneratedAt time.Time          `json:"generatedAt"`

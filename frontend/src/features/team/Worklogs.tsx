@@ -1,3 +1,4 @@
+import { workspaceTimezone } from "../../shared/work-rules";
 import { useEffect, useRef, useState } from "react";
 import { poll, unchanged } from "../../shared/live";
 import { api, dayLabel, endpoint, shiftDay } from "../../shared/api";
@@ -48,7 +49,7 @@ export function useWorklogs(week: string, enabled: boolean, identity: string) {
   const loaded = useRef("");
   const [data, setData] = useState<WorklogWeek>({
     cells: [],
-    timezone: "Europe/Moscow",
+    timezone: workspaceTimezone(),
   });
   const [error, setError] = useState(""),
     [busy, setBusy] = useState(false),
@@ -56,7 +57,7 @@ export function useWorklogs(week: string, enabled: boolean, identity: string) {
   useEffect(() => {
     const key = `${week}:${identity}:${enabled}`;
     if (loaded.current !== key)
-      setData({ cells: [], timezone: "Europe/Moscow" });
+      setData({ cells: [], timezone: workspaceTimezone() });
     setError("");
     if (!enabled) return;
     const c = new AbortController();
@@ -167,8 +168,8 @@ export function WorklogDay({
       <div className="worklog-day">
         <strong>{member.name}</strong>
         <p className="muted">
-          Фактически записанное время по автору списания. Даты — по Москве.
-          Создание задачи не добавляет списанные часы.
+          Фактически записанное время по автору списания. Часовой пояс:{" "}
+          {workspaceTimezone()}. Создание задачи не добавляет списанные часы.
         </p>
         {writable && (
           <div className="jira-heading-actions">
@@ -206,11 +207,11 @@ export function WorklogDay({
                   <strong>{v.title}</strong>
                   <small>
                     {new Date(v.started).toLocaleTimeString("ru-RU", {
-                      timeZone: "Europe/Moscow",
+                      timeZone: workspaceTimezone(),
                       hour: "2-digit",
                       minute: "2-digit",
                     })}{" "}
-                    МСК
+                    {workspaceTimezone()}
                   </small>
                   {v.comment && <p>{v.comment}</p>}
                 </div>

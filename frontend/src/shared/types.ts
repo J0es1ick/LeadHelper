@@ -51,6 +51,9 @@ export interface TeamSyncStatus {
   error?: string;
 }
 export interface Member {
+  absences?: { from: string; to: string; reason: string }[];
+  groups?: string[];
+  selected?: boolean;
   isLead?: boolean;
   isSelf?: boolean;
   email?: string;
@@ -133,10 +136,18 @@ export interface WorkspaceAccess {
   excludeLeads: boolean;
 }
 export interface Settings {
+  workRules?: import("./work-rules").WorkRules;
   access?: {
     role: "auto" | "lead" | "contributor" | "";
     profession: string;
     teamAnalysis: boolean;
+    custom?: {
+      teamRead: boolean;
+      teamManage: boolean;
+      projects: boolean;
+      excludeLeads: boolean;
+      memberIds?: string[];
+    };
   };
   name: string;
   workspace: string;

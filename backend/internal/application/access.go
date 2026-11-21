@@ -81,6 +81,13 @@ func accessFor(st domain.State) domain.WorkspaceAccess {
 	a.TeamRead = a.TeamManage || (a.Profession == "analyst" && c.TeamAnalysis)
 	a.Projects = a.TeamManage || a.Profession == "analyst"
 	a.ExcludeLeads = a.TeamRead && !a.TeamManage
+	if custom := c.Custom; custom != nil {
+		a.TeamManage = custom.TeamManage
+		a.TeamRead = custom.TeamRead || custom.TeamManage
+		a.Projects = custom.Projects
+		a.ExcludeLeads = custom.ExcludeLeads
+		a.Source = "manual"
+	}
 	return a
 }
 
@@ -113,11 +120,17 @@ func memberVisible(st domain.State, id string) bool {
 	if !a.TeamRead {
 		return false
 	}
+	if custom := st.Settings.Access.Custom; custom != nil && len(custom.MemberIDs) > 0 && !slices.Contains(custom.MemberIDs, id) {
+		return false
+	}
+	if a.ExcludeLeads && slices.ContainsFunc(st.Members, func(m domain.Member) bool { return m.ID == id && knownLead(m) }) {
+		return false
+	}
 	if a.TeamManage {
 		return true
 	}
 	return slices.ContainsFunc(st.Members, func(m domain.Member) bool {
-		return m.ID == id && m.Demo == st.Settings.Demo && !m.Inactive && !knownLead(m) && (m.Source == "" || (m.Source == "bitrix" && m.AccountID == st.TeamSync.AccountID))
+		return m.ID == id && m.Demo == st.Settings.Demo && !m.Inactive && (!a.ExcludeLeads || !knownLead(m)) && teamMemberKnown(st, m)
 	})
 }
 
@@ -135,7 +148,7 @@ func restrictTaskQuery(st domain.State, q domain.TaskQuery) domain.TaskQuery {
 			q.Assignee = "__unresolved_self__"
 		}
 	}
-	if !a.TeamManage {
+	if !a.TeamManage || (st.Settings.Access.Custom != nil && (len(st.Settings.Access.Custom.MemberIDs) > 0 || st.Settings.Access.Custom.ExcludeLeads)) {
 		q.Restricted = true
 		q.AllowedAssignees = []string{}
 		for _, m := range allMembers(st) {
@@ -148,6 +161,9 @@ func restrictTaskQuery(st domain.State, q domain.TaskQuery) domain.TaskQuery {
 }
 
 func validateAccess(c domain.AccessSettings) error {
+	if c.Custom != nil && len(c.Custom.MemberIDs) > 1000 {
+		return invalid("В личной выборке может быть до 1000 участников")
+	}
 	if !slices.Contains([]string{"", "auto", "lead", "contributor"}, c.Role) || !slices.Contains([]string{"", "auto", "developer", "analyst", "qa", "devops", "design", "data", "security", "architect", "product", "project", "support", "other"}, c.Profession) {
 		return invalid("Неизвестная роль или специализация")
 	}
@@ -173,7 +189,7 @@ func (s *Service) refreshJiraSelf(ctx context.Context) error {
 		if st.Settings.Demo || !st.Settings.Modules["jira"] || p.SiteID() != site {
 			return ErrConflict
 		}
-		self := domain.Member{ID: "self-" + site + "-" + u.ID, Name: u.Name, Email: u.Email, Source: "jira", IsSelf: true, Capacity: 40, Color: "#497968"}
+		self := domain.Member{ID: "self-" + site + "-" + u.ID, Name: u.Name, Email: u.Email, Source: "jira", IsSelf: true, Capacity: st.Settings.Rules().HoursPerDay * float64(len(st.Settings.Rules().WorkDays)), Color: "#497968"}
 		if st.Self != nil && st.Self.Source == "bitrix" {
 			self = *st.Self
 		}

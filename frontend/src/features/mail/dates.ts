@@ -1,12 +1,12 @@
-export const dayKey = (date: string) =>
-  new Date(date).toLocaleDateString("sv-SE");
+import { workspaceTimezone } from "../../shared/work-rules";
+import { dateKey, shiftDay } from "../../shared/api";
+export const dayKey = (date: string) => dateKey(new Date(date));
 export function dayLabel(date: string) {
-  const now = new Date(),
-    yesterday = new Date();
-  yesterday.setDate(now.getDate() - 1);
-  if (dayKey(date) === dayKey(now.toISOString())) return "Сегодня";
-  if (dayKey(date) === dayKey(yesterday.toISOString())) return "Вчера";
+  const today = dateKey();
+  if (dayKey(date) === today) return "Сегодня";
+  if (dayKey(date) === shiftDay(today, -1)) return "Вчера";
   return new Date(date).toLocaleDateString("ru-RU", {
+    timeZone: workspaceTimezone(),
     day: "numeric",
     month: "long",
     year: "numeric",

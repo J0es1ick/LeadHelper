@@ -1,3 +1,4 @@
+import { workspaceTimezone, zonedTime } from "../../shared/work-rules";
 import { useEffect, useRef, useState } from "react";
 import { poll, unchanged } from "../../shared/live";
 import {
@@ -11,7 +12,7 @@ import {
 import { api, dayLabel, shiftDay } from "../../shared/api";
 import { useData } from "../../app/store";
 import type { CalendarPage, CalendarEvent } from "../../shared/types";
-import { clock, dayBounds, eventsForDay, occupiedMinutes } from "./calendar";
+import { clock, eventsForDay, occupiedMinutes } from "./calendar";
 
 export function useBitrixCalendar(from: string, to: string) {
   const { state } = useData();
@@ -32,14 +33,14 @@ export function useBitrixCalendar(from: string, to: string) {
       setError("");
       setLoading(false);
       setData({
-        timezone: "Europe/Moscow",
+        timezone: workspaceTimezone(),
         updatedAt: new Date().toISOString(),
         events: [
           {
             id: "demo-planning",
             title: "Планирование команды",
-            start: from + "T10:00:00+03:00",
-            end: from + "T11:00:00+03:00",
+            start: zonedTime(from, 10).toISOString(),
+            end: zonedTime(from, 11).toISOString(),
             busy: true,
             allDay: false,
             tentative: false,
@@ -49,8 +50,8 @@ export function useBitrixCalendar(from: string, to: string) {
           {
             id: "demo-design",
             title: "Обсуждение макетов",
-            start: shiftDay(from, 2) + "T14:00:00+03:00",
-            end: shiftDay(from, 2) + "T15:30:00+03:00",
+            start: zonedTime(shiftDay(from, 2), 14).toISOString(),
+            end: zonedTime(shiftDay(from, 2), 15, 30).toISOString(),
             busy: true,
             allDay: false,
             tentative: true,
@@ -169,7 +170,7 @@ export function BitrixCalendar({
   const { data, error, loading, enabled, demo, refresh } = calendar;
   const events = eventsForDay(data?.events || [], day);
   const minutes = occupiedMinutes(events, day);
-  const [a] = dayBounds(day);
+  const a = zonedTime(day, 8).getTime();
   if (!enabled) return null;
   return (
     <section className="panel calendar-panel">
@@ -179,7 +180,10 @@ export function BitrixCalendar({
             <CalendarDays size={18} />
             Занятость · {dayLabel(day)}
           </h2>
-          <p>Календарь Битрикс24 · время МСК{demo ? " · Демонстрация" : ""}</p>
+          <p>
+            Календарь Битрикс24 · {workspaceTimezone()}
+            {demo ? " · Демонстрация" : ""}
+          </p>
         </div>
         <div className="calendar-header-actions">
           <a
@@ -238,10 +242,10 @@ export function BitrixCalendar({
                 .map((e) => {
                   const start = e.allDay
                     ? 8
-                    : Math.max(8, (Date.parse(e.start) - a) / 3600000);
+                    : Math.max(8, 8 + (Date.parse(e.start) - a) / 3600000);
                   const end = e.allDay
                     ? 20
-                    : Math.min(20, (Date.parse(e.end) - a) / 3600000);
+                    : Math.min(20, 8 + (Date.parse(e.end) - a) / 3600000);
                   return end > start ? (
                     <span
                       key={e.id}

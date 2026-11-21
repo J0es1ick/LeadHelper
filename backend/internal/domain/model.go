@@ -25,6 +25,9 @@ type Task struct {
 	Demo        bool       `json:"demo"`
 }
 type Member struct {
+	Absences    []Absence        `json:"absences,omitempty"`
+	Groups      []string         `json:"groups,omitempty"`
+	Selected    bool             `json:"selected,omitempty"`
 	IsLead      bool             `json:"isLead,omitempty"`
 	IsSelf      bool             `json:"isSelf,omitempty"`
 	Email       string           `json:"email,omitempty"`
@@ -94,12 +97,13 @@ type Message struct {
 	Raw           []byte       `json:"-"`
 }
 type Settings struct {
-	Access    AccessSettings  `json:"access"`
-	Name      string          `json:"name"`
-	Workspace string          `json:"workspace"`
-	Email     string          `json:"email"`
-	Demo      bool            `json:"demo"`
-	Modules   map[string]bool `json:"modules"`
+	WorkRules   *WorkRules      `json:"workRules,omitempty"`
+	Access      AccessSettings  `json:"access"`
+	Name        string          `json:"name"`
+	Workspace   string          `json:"workspace"`
+	Email       string          `json:"email"`
+	Demo        bool            `json:"demo"`
+	Modules     map[string]bool `json:"modules"`
 }
 type SyncLog struct {
 	ID       string    `json:"id"`

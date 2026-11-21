@@ -1,3 +1,4 @@
+import { workspaceTimezone } from "../../shared/work-rules";
 import { useState } from "react";
 import { Clock3, RefreshCw, ArrowUpRight } from "lucide-react";
 import { useData } from "../../app/store";
@@ -209,12 +210,13 @@ export function PersonalJira({
                     new Date(worklogs.data.syncedAt).toLocaleTimeString(
                       "ru-RU",
                       {
-                        timeZone: "Europe/Moscow",
+                        timeZone: workspaceTimezone(),
                         hour: "2-digit",
                         minute: "2-digit",
                       },
                     ) +
-                    " МСК"
+                    " · " +
+                    workspaceTimezone()
                   : "Списания ещё не загружены"}
               . Факт по дате записи времени, включая задачи с другим
               исполнителем.

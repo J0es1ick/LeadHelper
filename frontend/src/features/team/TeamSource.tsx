@@ -1,3 +1,4 @@
+import { workspaceTimezone } from "../../shared/work-rules";
 import { useState } from "react";
 import { Network, RefreshCw, CheckCircle2 } from "lucide-react";
 import { useData } from "../../app/store";
@@ -38,7 +39,11 @@ export function TeamSource() {
           <Network size={21} />
         </span>
         <div>
-          <h2>Команда из Битрикса</h2>
+          <h2>
+            {status.lastSuccessAt
+              ? "Справочник команды · Битрикс24"
+              : "Автоматическая команда из Битрикс24"}
+          </h2>
           <p>
             {status.lastSuccessAt
               ? "Ваши прямые и косвенные подчинённые"
@@ -77,13 +82,13 @@ export function TeamSource() {
             <span>
               Обновлено{" "}
               {new Date(status.lastSuccessAt).toLocaleString("ru-RU", {
-                timeZone: "Europe/Moscow",
+                timeZone: workspaceTimezone(),
                 day: "numeric",
                 month: "short",
                 hour: "2-digit",
                 minute: "2-digit",
               })}{" "}
-              МСК
+              {workspaceTimezone()}
             </span>
           </div>
         </>
@@ -101,8 +106,8 @@ export function TeamSource() {
       )}
       <p className="team-source-hint">
         {status.lastSuccessAt
-          ? "Новые сотрудники добавляются с доступностью 32 ч/нед. Настройте часы каждого участника; обновление состава сохранит ваши значения."
-          : "Имена, должности и подразделения загружаются автоматически. Доступные часы задаются в LeadHelper."}
+          ? "Доступность участников настраивается отдельно; обновление справочника сохранит ваши значения и добавленных вручную людей."
+          : "Подключение справочника необязательно. Можно добавить людей вручную и сопоставить их с аккаунтами трекера."}
       </p>
       {!state.settings.modules.bitrix && (
         <p className="inline-warning">

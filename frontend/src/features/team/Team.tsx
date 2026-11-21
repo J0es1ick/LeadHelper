@@ -1,3 +1,5 @@
+import { contextStorageKey } from "../../shared/context";
+import { TeamImport } from "./TeamImport";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { poll, unchanged } from "../../shared/live";
 import {
@@ -31,18 +33,22 @@ import { WorklogExport } from "./WorklogExport";
 import "./team.css";
 import { groupTeam, teamRows } from "./department-groups";
 import { workspaceAccess } from "../../shared/access";
-export function Team() {
+import {
+  availableHours,
+  getWorkRules,
+  workspaceTimezone,
+} from "../../shared/work-rules";
+export function Team({focusId}:{focusId?:string}) {
   const { state, act } = useData();
   const access = workspaceAccess(state);
-  const members = state.members.filter((m) => !m.inactive && !m.isSelf);
+  const [importing, setImporting] = useState(false);
+  const roster = state.members.filter((m) => !m.inactive && !m.isSelf);
+  const [group, setGroup] = useState("");
+  const members = roster.filter((m) => !group || m.groups?.includes(group));
   const archived = state.members.filter((m) => m.inactive);
   const groups = useMemo(
-    () =>
-      groupTeam(
-        state.members.filter((m) => !m.inactive && !m.isSelf),
-        state.teamSync?.roots,
-      ),
-    [state.members, state.teamSync?.roots],
+    () => groupTeam(members, state.teamSync?.roots),
+    [state.members, state.teamSync?.roots, group],
   );
   const collapseKey =
     "leadhelper.team.departments:" +
@@ -56,7 +62,9 @@ export function Team() {
   useEffect(() => {
     let ids: string[] = [];
     try {
-      const value = JSON.parse(localStorage.getItem(collapseKey) || "[]");
+      const value = JSON.parse(
+        localStorage.getItem(contextStorageKey(collapseKey)) || "[]",
+      );
       if (Array.isArray(value))
         ids = value.filter((id) => typeof id === "string");
     } catch {}
@@ -72,11 +80,12 @@ export function Team() {
     const ids = [...next];
     setCollapsedState({ key: collapseKey, ids });
     try {
-      localStorage.setItem(collapseKey, JSON.stringify(ids));
+      localStorage.setItem(contextStorageKey(collapseKey), JSON.stringify(ids));
     } catch {}
   }
   const [week, setWeek] = useState(weekStart());
   const [member, setMember] = useState<Partial<Member> | null>(null);
+  useEffect(()=>{if(focusId&&access.teamManage){const found=state.members.find(m=>m.id===focusId);if(found)setMember(found)}},[focusId]);
   const [busy, setBusy] = useState(false);
   const days = Array.from({ length: 7 }, (_, i) => shiftDay(week, i));
   const [manualPlan, setPlan] = useState<TeamWeekPlan>({ cells: [] });
@@ -158,7 +167,8 @@ export function Team() {
     plan.cells
       .filter((c) => c.memberId === id)
       .reduce((n, c) => n + c.hours, 0);
-  const overloaded = members.filter((m) => hours(m.id) > m.capacity);
+  const capacity = (m: Member) => availableHours(m, week, days[6]);
+  const overloaded = members.filter((m) => hours(m.id) > capacity(m));
   const formerCount = archived.reduce(
     (n, m) => n + (state.taskMetrics?.memberActive[m.id] || 0),
     0,
@@ -220,10 +230,21 @@ export function Team() {
             </button>
           )}
           {access.teamManage && (
+            <button className="button" onClick={() => setImporting(true)}>
+              Из таблицы
+            </button>
+          )}
+          {importing && <TeamImport close={() => setImporting(false)} />}
+          {access.teamManage && (
             <button
               className="button"
               onClick={() =>
-                setMember({ name: "", role: "Developer", capacity: 40 })
+                setMember({
+                  name: "",
+                  role: "",
+                  capacity:
+                    getWorkRules().hoursPerDay * getWorkRules().workDays.length,
+                })
               }
             >
               <Plus size={17} />
@@ -236,7 +257,9 @@ export function Team() {
         <TeamSource />
       ) : (
         <div className="info-strip team-access-notice">
-          Просмотр часов команды. Руководители исключены из списаний и итогов.
+          Просмотр часов выбранных участников.{" "}
+          {access.excludeLeads &&
+            "Руководители исключены из списаний и итогов."}
           Свои часы доступны в «Мой план».
         </div>
       )}
@@ -259,7 +282,9 @@ export function Team() {
           <span>{actual ? "списано в Jira" : "запланировано"}</span>
         </div>
         <div>
-          <strong>{members.reduce((n, m) => n + m.capacity, 0)} ч</strong>
+          <strong>
+            {hoursText(members.reduce((n, m) => n + capacity(m), 0))} ч
+          </strong>
           <span>доступно в неделю</span>
         </div>
         <div className={overloaded.length ? "overdue" : ""}>
@@ -268,6 +293,20 @@ export function Team() {
         </div>
       </div>
       <div className="planner-toolbar">
+        <select
+          aria-label="Рабочая группа"
+          value={group}
+          onChange={(e) => setGroup(e.target.value)}
+        >
+          <option value="">Все рабочие группы</option>
+          {[...new Set(roster.flatMap((m) => m.groups || []))]
+            .sort()
+            .map((g) => (
+              <option key={g} value={g}>
+                {g}
+              </option>
+            ))}
+        </select>
         <div className="segmented" aria-label="Источник загрузки">
           <button
             className={actual ? "active" : ""}
@@ -319,9 +358,10 @@ export function Team() {
               : worklogs.data.syncedAt
                 ? "Обновлено " +
                   new Date(worklogs.data.syncedAt).toLocaleString("ru-RU", {
-                    timeZone: "Europe/Moscow",
+                    timeZone: workspaceTimezone(),
                   }) +
-                  " МСК"
+                  " · " +
+                  workspaceTimezone()
                 : "Часы за эту неделю ещё не загружены"}
           </span>
           <button
@@ -382,7 +422,7 @@ export function Team() {
                     0,
                   );
                   const capacity = group.allMembers.reduce(
-                    (n, m) => n + m.capacity,
+                    (n, m) => n + availableHours(m, week, days[6]),
                     0,
                   );
                   return (
@@ -456,15 +496,15 @@ export function Team() {
                         </button>
                       </div>
                       <div className="capacity-meta">
-                        <span className={h > m.capacity ? "overdue" : ""}>
+                        <span className={h > capacity(m) ? "overdue" : ""}>
                           {actual && !worklogs.data.syncedAt
                             ? "—"
                             : hoursText(h)}{" "}
-                          / {m.capacity} ч
+                          / {hoursText(capacity(m))} ч
                         </span>
                         <span>
-                          {m.capacity
-                            ? Math.round((h / m.capacity) * 100) + "%"
+                          {capacity(m)
+                            ? Math.round((h / capacity(m)) * 100) + "%"
                             : h
                               ? "Нет доступности"
                               : "0%"}
@@ -472,13 +512,13 @@ export function Team() {
                       </div>
                       <div className="progress-line">
                         <span
-                          className={h > m.capacity ? "too-much" : ""}
+                          className={h > capacity(m) ? "too-much" : ""}
                           style={{
                             width:
                               Math.min(
                                 100,
-                                m.capacity
-                                  ? (h / m.capacity) * 100
+                                capacity(m)
+                                  ? (h / capacity(m)) * 100
                                   : h
                                     ? 100
                                     : 0,
@@ -498,6 +538,12 @@ export function Team() {
                         : undefined;
                       return (
                         <td key={d} className="team-day-cell">
+                          {availableHours(m, d, d) === 0 && (
+                            <small className="absence-label">
+                              {m.absences?.find((a) => a.from <= d && a.to >= d)
+                                ?.reason || "Нерабочий день"}
+                            </small>
+                          )}
                           <button
                             className={
                               "team-day-button " +
@@ -625,7 +671,7 @@ export function Team() {
       )}
       <div className="info-strip margin-top">
         {actual
-          ? "Факт — списания Jira по автору и дате начала работы (Москва), включая закрытые задачи и задачи других исполнителей. Обновляется каждую минуту. Будущие планы из списаний определить нельзя — для них доступен режим «План»."
+          ? "Факт — списания Jira по автору и дате начала работы (часовой пояс из настроек), включая закрытые задачи и задачи других исполнителей. Обновляется каждую минуту. Будущие планы из списаний определить нельзя — для них доступен режим «План»."
           : "План — задачи и часы, выбранные вручную на каждый день. Можно выбрать несколько задач и повторять задачу в разные дни. План и списанные часы Jira считаются отдельно."}
       </div>
       {(formerCount > 0 || unassignedCount > 0) && (
@@ -715,6 +761,117 @@ export function Team() {
                 }
               />
             </label>
+            <label>
+              Email для сопоставления аккаунтов
+              <input
+                type="email"
+                value={member.email || ""}
+                readOnly={member.source === "bitrix"}
+                onChange={(e) =>
+                  setMember({ ...member, email: e.target.value })
+                }
+              />
+            </label>
+            <label>
+              Рабочие группы через запятую
+              <input
+                value={(member.groups || []).join(", ")}
+                onChange={(e) =>
+                  setMember({ ...member, groups: e.target.value.split(",") })
+                }
+                placeholder="Проект, направление, команда"
+              />
+            </label>
+            {!member.source && (
+              <label className="role-analysis-option">
+                <input
+                  type="checkbox"
+                  checked={!!member.isLead}
+                  onChange={(e) =>
+                    setMember({ ...member, isLead: e.target.checked })
+                  }
+                />
+                <span>Руководитель</span>
+              </label>
+            )}
+            <fieldset>
+              <legend>Отсутствия</legend>
+              {(member.absences || []).map((absence, index) => (
+                <div className="personal-absence" key={index}>
+                  <input
+                    aria-label="Начало отсутствия"
+                    type="date"
+                    required
+                    value={absence.from}
+                    onChange={(e) =>
+                      setMember({
+                        ...member,
+                        absences: member.absences!.map((a, i) =>
+                          i === index ? { ...a, from: e.target.value } : a,
+                        ),
+                      })
+                    }
+                  />
+                  <input
+                    aria-label="Конец отсутствия"
+                    type="date"
+                    required
+                    value={absence.to}
+                    min={absence.from}
+                    onChange={(e) =>
+                      setMember({
+                        ...member,
+                        absences: member.absences!.map((a, i) =>
+                          i === index ? { ...a, to: e.target.value } : a,
+                        ),
+                      })
+                    }
+                  />
+                  <input
+                    aria-label="Причина отсутствия"
+                    placeholder="Отпуск, выходной…"
+                    value={absence.reason}
+                    onChange={(e) =>
+                      setMember({
+                        ...member,
+                        absences: member.absences!.map((a, i) =>
+                          i === index ? { ...a, reason: e.target.value } : a,
+                        ),
+                      })
+                    }
+                  />
+                  <button
+                    type="button"
+                    className="text-button"
+                    onClick={() =>
+                      setMember({
+                        ...member,
+                        absences: member.absences!.filter(
+                          (_, i) => i !== index,
+                        ),
+                      })
+                    }
+                  >
+                    Убрать
+                  </button>
+                </div>
+              ))}
+              <button
+                type="button"
+                className="text-button"
+                onClick={() =>
+                  setMember({
+                    ...member,
+                    absences: [
+                      ...(member.absences || []),
+                      { from: week, to: week, reason: "" },
+                    ],
+                  })
+                }
+              >
+                Добавить период
+              </button>
+            </fieldset>
             {member.source === "bitrix" && (
               <p className="muted">
                 Имя, должность и отдел обновляются из Битрикса. Здесь можно

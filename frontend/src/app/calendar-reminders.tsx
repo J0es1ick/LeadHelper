@@ -1,4 +1,5 @@
 import { contextStorageKey } from "../shared/context";
+import { workspaceTimezone } from "../shared/work-rules";
 import { useEffect, useState } from "react";
 import { BellRing, Plus, X } from "lucide-react";
 import { useData } from "./store";
@@ -300,7 +301,7 @@ export function CalendarReminderSettings() {
           </label>
           {preferences.allDay && (
             <label className="reminder-time">
-              Время напоминания, МСК
+              Время напоминания · {workspaceTimezone()}
               <input
                 type="time"
                 required

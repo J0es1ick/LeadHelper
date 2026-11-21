@@ -65,7 +65,7 @@ func (r *SQLiteRepository) ReplaceWorklogs(ctx context.Context, scope, from, to 
 	return tx.Commit()
 }
 func (r *SQLiteRepository) WorklogWeek(ctx context.Context, scope, from, to string) (domain.WorklogWeek, error) {
-	out := domain.WorklogWeek{Cells: []domain.WorklogCell{}, Timezone: "Europe/Moscow"}
+	out := domain.WorklogWeek{Cells: []domain.WorklogCell{}, Timezone: domain.RulesFromContext(ctx).Timezone}
 	tx, e := r.db.BeginTx(ctx, &sql.TxOptions{ReadOnly: true})
 	if e != nil {
 		return out, e

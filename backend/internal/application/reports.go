@@ -18,7 +18,8 @@ func (s *Service) Report(ctx context.Context, from, to, source string) (domain.R
 	if e = enabled(&st, "reports"); e != nil {
 		return r, e
 	}
-	today := time.Now().In(time.FixedZone("MSK", 3*3600)).Format("2006-01-02")
+	rules := st.Settings.Rules()
+	today := time.Now().In(rules.Location()).Format("2006-01-02")
 	planned := map[string]bool{}
 	for _, entry := range st.TeamPlan {
 		if entry.Demo == st.Settings.Demo && entry.Date >= from && entry.Date <= to {
@@ -36,7 +37,7 @@ func (s *Service) Report(ctx context.Context, from, to, source string) (domain.R
 		if date == "" {
 			date = t.DueDate
 		}
-		completed := t.CompletedAt != nil && t.CompletedAt.Format("2006-01-02") >= from && t.CompletedAt.Format("2006-01-02") <= to
+		completed := t.CompletedAt != nil && t.CompletedAt.In(rules.Location()).Format("2006-01-02") >= from && t.CompletedAt.In(rules.Location()).Format("2006-01-02") <= to
 		if (date < from || date > to) && !completed && !planned[t.ID] {
 			continue
 		}
@@ -55,14 +56,8 @@ func (s *Service) Report(ctx context.Context, from, to, source string) (domain.R
 	}
 	start, _ := time.Parse("2006-01-02", from)
 	end, _ := time.Parse("2006-01-02", to)
-	days := 0
 	if end.Sub(start) > 366*24*time.Hour {
 		return r, invalid("Максимальный период — один год")
-	}
-	for d := start; !d.After(end); d = d.AddDate(0, 0, 1) {
-		if d.Weekday() != time.Saturday && d.Weekday() != time.Sunday {
-			days++
-		}
 	}
 	if st.Settings.Modules["team"] {
 		for _, m := range st.Members {
@@ -91,7 +86,7 @@ func (s *Service) Report(ctx context.Context, from, to, source string) (domain.R
 					}
 				}
 			}
-			capacity := m.Capacity * float64(days) / 5
+			capacity := rules.Available(m, from, to)
 			if capacity > 0 {
 				w.Percent = w.Hours / capacity * 100
 			}
