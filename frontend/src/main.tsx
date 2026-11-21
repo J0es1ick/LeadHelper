@@ -10,6 +10,7 @@ import "./design.css";
 import "./canvas.css";
 import "./typography.css";
 import "./shell.css";
+import "./personal.css";
 class ErrorBoundary extends Component<
   { children: ReactNode },
   { failed: boolean }

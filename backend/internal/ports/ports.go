@@ -62,6 +62,18 @@ type Repository interface {
 	View(context.Context) (domain.State, error)
 	Update(context.Context, func(*domain.State) error) error
 }
+
+type PersonalRepository interface {
+	ActionReminders(context.Context, bool) ([]domain.ActionItem, error)
+	AcknowledgeActionReminders(context.Context, bool, []domain.ActionReminderReceipt) error
+	ActionPage(context.Context, bool, domain.ActionQuery) (domain.ActionPage, error)
+	Action(context.Context, bool, string) (domain.ActionItem, error)
+	SaveAction(context.Context, bool, domain.ActionItem) (domain.ActionItem, error)
+	DeleteAction(context.Context, bool, string, int) error
+	ContextPage(context.Context, bool, string, int, int) (domain.ContextPage, error)
+	SaveContext(context.Context, bool, domain.ContextItem) (domain.ContextItem, error)
+	DeleteContext(context.Context, bool, string, int) error
+}
 type TaskSource interface {
 	Configured() bool
 	FetchTasks(context.Context) ([]domain.Task, []domain.Member, error)

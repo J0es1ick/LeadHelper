@@ -64,12 +64,13 @@ const states = [
   ["archived", "Архив"],
   ["all", "Все"],
 ];
-export function Projects() {
+export function Projects({ focusId }: { focusId?: string }) {
   const { state, notify } = useData();
   const loadedQuery = useRef("");
   const [folder, setFolder] = useState<string | null>(null);
   const [includeHidden, setIncludeHidden] = useState(false);
   const [detail, setDetail] = useState("");
+
   const [search, setSearch] = useState(""),
     [term, setTerm] = useState(""),
     [filter, setFilter] = useState("active"),
@@ -96,6 +97,9 @@ export function Projects() {
   useEffect(() => {
     setDetail("");
   }, [folder, filter, term, page, includeHidden, state.settings.demo]);
+  useEffect(() => {
+    if (focusId) setDetail(focusId);
+  }, [focusId]);
   useEffect(() => {
     const a = new AbortController();
     const query = JSON.stringify([

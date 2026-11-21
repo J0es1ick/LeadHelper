@@ -241,7 +241,7 @@ func respond(w http.ResponseWriter, v any, e error) {
 	} else if errors.Is(e, application.ErrDisabled) || errors.Is(e, application.ErrForbidden) {
 		code = 403
 		message = e.Error()
-	} else if errors.Is(e, application.ErrConflict) || errors.Is(e, application.ErrJiraUncertain) {
+	} else if errors.Is(e, application.ErrConflict) || errors.Is(e, application.ErrJiraUncertain) || errors.Is(e, domain.ErrRevision) {
 		code = 409
 		message = e.Error()
 	} else {

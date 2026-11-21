@@ -1,3 +1,4 @@
+import { GettingStarted } from "../personal/GettingStarted";
 import { PersonalContexts } from "./PersonalContexts";
 import { MailAccountSettings } from "./MailAccountSettings";
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -113,6 +114,7 @@ export function Settings({ integrations }: { integrations: () => void }) {
       </div>
       <form className="settings-layout" onSubmit={save}>
         <div>
+          <GettingStarted />
           <PersonalContexts />
           <MailAccountSettings />
           <RoleSettings

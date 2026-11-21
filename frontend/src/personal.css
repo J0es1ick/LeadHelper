@@ -1,0 +1,292 @@
+.project-personal-context,
+.personal-form,
+.personal-capabilities {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+}
+.personal-heading,
+.personal-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+.personal-heading h2,
+.personal-heading h3 {
+  margin: 0 0 8px;
+}
+.personal-heading p {
+  margin: 0;
+  color: var(--muted);
+  max-width: 660px;
+  line-height: 1.6;
+}
+.personal-toolbar input {
+  width: 250px;
+  max-width: 100%;
+}
+.personal-toolbar .segmented {
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.personal-toolbar .segmented button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.personal-toolbar small {
+  opacity: 0.7;
+  font-variant-numeric: tabular-nums;
+}
+.action-list {
+  display: grid;
+  gap: 14px;
+}
+.action-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 24px;
+  padding: 24px;
+}
+.action-card-main {
+  min-width: 0;
+  flex: 1;
+}
+.action-kind {
+  display: flex;
+  gap: 7px;
+  color: var(--muted);
+  font-size: 12px;
+  margin-bottom: 12px;
+}
+.action-title {
+  display: block;
+  text-align: left;
+  font-size: 16px;
+  font-weight: 650;
+  border: 0;
+  background: none;
+  color: var(--text);
+  padding: 0;
+  overflow-wrap: anywhere;
+}
+.action-card p {
+  color: var(--muted);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  line-height: 1.6;
+}
+.action-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.action-meta {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 14px;
+}
+.action-meta span,
+.action-meta a,
+.context-card a {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.personal-pagination {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  justify-content: flex-end;
+  color: var(--muted);
+  padding: 16px 0;
+  font-variant-numeric: tabular-nums;
+}
+.personal-form {
+  padding: 24px 32px 32px;
+}
+.personal-form label,
+.personal-capabilities > label {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.personal-form fieldset {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  min-width: 0;
+}
+.personal-form .form-grid {
+  margin: 0;
+}
+.personal-form .modal-actions {
+  padding: 0;
+  margin-top: 8px;
+}
+.personal-form textarea {
+  resize: vertical;
+}
+.personal-capabilities {
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface-soft);
+  gap: 12px;
+}
+.personal-capabilities select[multiple] {
+  padding: 8px;
+}
+.personal-capabilities option {
+  padding: 8px;
+  border-radius: 6px;
+}
+.project-personal-context {
+  margin: 32px 0;
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+}
+.project-actions {
+  display: grid;
+  gap: 18px;
+}
+.project-actions .action-card {
+  padding: 18px;
+  flex-wrap: wrap;
+}
+.context-card {
+  padding: 20px 0;
+  border-bottom: 1px solid var(--line);
+}
+.context-card small {
+  display: block;
+  color: var(--accent-strong);
+  margin-bottom: 8px;
+}
+.context-card p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.6;
+}
+.absence-label {
+  display: block;
+  text-align: center;
+  padding: 7px;
+  color: var(--muted);
+  font-size: 11px;
+}
+.work-rules-days {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.absence-editor {
+  display: grid;
+  grid-template-columns: 1fr 1fr 2fr auto;
+  gap: 10px;
+}
+@media (max-width: 800px) {
+  .action-card {
+    flex-direction: column;
+    padding: 20px;
+  }
+  .personal-toolbar {
+    align-items: stretch;
+  }
+  .personal-toolbar input {
+    width: 100%;
+  }
+  .personal-form {
+    padding: 20px;
+  }
+  .absence-editor {
+    grid-template-columns: 1fr 1fr;
+  }
+  .personal-toolbar .segmented {
+    max-width: 100%;
+  }
+  .personal-toolbar .segmented button {
+    font-size: 12px;
+  }
+}
+
+.personal-weekdays {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.personal-weekdays label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.context-switch-list {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 20px 0;
+}
+.team-import-preview {
+  max-height: 260px;
+  overflow: auto;
+  font-size: 13px;
+  margin: 16px 0;
+}
+.getting-started,
+.capability-catalog {
+  padding: 28px;
+  margin-bottom: 24px;
+}
+.getting-started-grid,
+.capability-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr));
+  gap: 20px;
+  margin-top: 24px;
+}
+.getting-started-grid a,
+.capability-grid article {
+  padding: 20px;
+  background: var(--surface-soft);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  color: var(--text);
+  text-decoration: none;
+}
+.getting-started-grid a > span {
+  display: block;
+  color: var(--accent-strong);
+  margin-bottom: 12px;
+}
+.getting-started-grid p,
+.capability-grid p {
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+.capability-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.capability-tags span {
+  font-size: 11px;
+  padding: 5px 8px;
+  border-radius: 7px;
+  background: var(--surface);
+  color: var(--text);
+}

@@ -1,3 +1,4 @@
+import { ProjectContext } from "../personal/ProjectContext";
 import { useEffect, useState } from "react";
 import { api, endpoint, dayLabel } from "../../shared/api";
 import { poll, unchanged } from "../../shared/live";
@@ -241,6 +242,7 @@ export function ProjectDetail({
               ))}
             </dl>
           )}
+          <ProjectContext key={project.id} id={project.id} />
           <h3>История статусов · {project.history?.length || 0}</h3>
           {[...(project.history || [])]
             .reverse()

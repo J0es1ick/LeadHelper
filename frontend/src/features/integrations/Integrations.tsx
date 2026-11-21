@@ -1,4 +1,5 @@
 import { MailAccountSettings } from "../settings/MailAccountSettings";
+import { CapabilityCatalog } from "./CapabilityCatalog";
 import { useEffect, useState, type FormEvent } from "react";
 import {
   CheckCircle2,
@@ -81,6 +82,7 @@ export function Integrations() {
         </div>
       )}
       {error && <div className="inline-warning">{error}</div>}
+      <CapabilityCatalog />
       <div className="integrations-grid">
         {connections.map((c) => {
           const active = state.settings.modules[c.id];

@@ -1,3 +1,6 @@
+import { useActionReminders } from "../features/personal/reminders";
+import { SearchExtras } from "../features/personal/SearchExtras";
+import { ActionCapture } from "../features/personal/ProjectActions";
 import { createPortal } from "react-dom";
 import { useNavigation } from "./navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -60,11 +63,23 @@ const nav = [
   { id: "backlog", name: "Бэклог и задачи", icon: Kanban },
   { id: "team", name: "Загрузка команды", icon: Users },
   { id: "mail", name: "Почта", icon: MailIcon },
-  { id: "bitrix", name: "Битрикс24", icon: MessageCircle },
-  { id: "confluence", name: "Confluence", icon: BookOpen },
+  { id: "bitrix", name: "Общение", icon: MessageCircle },
+  { id: "confluence", name: "Знания", icon: BookOpen },
   { id: "notes", name: "Заметки", icon: StickyNote },
   { id: "reports", name: "Отчёты", icon: ChartNoAxesCombined },
 ];
+function pageFromLocation(): Page {
+  const page = location.hash.slice(1);
+  if (page === "inbox") {
+    history.replaceState(
+      null,
+      "",
+      location.pathname + location.search + "#planner",
+    );
+    return "planner";
+  }
+  return (page || "dashboard") as Page;
+}
 export function App() {
   const { loading, error, state, refresh } = useStore();
   if (loading)
@@ -98,6 +113,7 @@ function Workspace() {
   const { state, toast, notify, error: connectionError } = useData();
   useDesktopNotifications(state.notifications, state.settings.demo);
   useCalendarReminders();
+  useActionReminders();
   const calendarNotifications = calendarNotices.use();
   const notifications = groupNotifications([
     ...(state.notifications || []),
@@ -105,15 +121,14 @@ function Workspace() {
       ? activeCalendarNotices(calendarNotifications)
       : []),
   ]);
-  const [page, setPage] = useState<Page>(
-    () => (location.hash.slice(1) || "dashboard") as Page,
-  );
+  const [page, setPage] = useState<Page>(pageFromLocation);
   const [taskModal, setTaskModal] = useState<{
     task?: Task;
     personal?: boolean;
     date?: string;
   } | null>(null);
   const [search, setSearch] = useState("");
+  const [extraFound, setExtraFound] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [activity, setActivity] = useState(false);
   useEffect(() => {
@@ -195,8 +210,7 @@ function Workspace() {
     setFocusId("");
   }, []);
   useEffect(() => {
-    const listener = () =>
-      setPage((location.hash.slice(1) || "dashboard") as Page);
+    const listener = () => setPage(pageFromLocation());
     window.addEventListener("hashchange", listener);
     return () => window.removeEventListener("hashchange", listener);
   }, []);
@@ -238,6 +252,20 @@ function Workspace() {
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "instant" });
   }, [current]);
+  useEffect(() => {
+    const open = (e: Event) => {
+      const source = (
+        e as CustomEvent<{ provider: string; externalId: string }>
+      ).detail;
+      if (!source.externalId || !["mail", "bitrix"].includes(source.provider))
+        return;
+      location.hash = source.provider;
+      setFocusId(source.externalId);
+      setFocusRequest((v) => v + 1);
+    };
+    window.addEventListener("leadhelper:source-focus", open);
+    return () => window.removeEventListener("leadhelper:source-focus", open);
+  }, []);
   const editRequest = useRef(0);
   const [taskLoading, setTaskLoading] = useState(false);
   const edit = useCallback(
@@ -657,6 +685,7 @@ function Workspace() {
           {current === "dashboard" && (
             <Dashboard navigate={navigate} edit={edit} />
           )}{" "}
+          <ActionCapture />
           {current === "backlog" && <Backlog edit={edit} />}{" "}
           {current === "planner" && (
             <Planner
@@ -665,8 +694,8 @@ function Workspace() {
               focusRequest={focusRequest}
             />
           )}{" "}
-          {current === "team" && <Team />}{" "}
-          {current === "projects" && <Projects />}{" "}
+          {current === "team" && <Team focusId={focusId} />}{" "}
+          {current === "projects" && <Projects focusId={focusId} />}{" "}
           {current === "mail" && <Mail focusId={focusId} />}{" "}
           {current === "bitrix" && (
             <BitrixWorkspace focusId={focusId} focusRequest={focusRequest} />
@@ -724,7 +753,9 @@ function Workspace() {
               {searchOpen && (
                 <div className="search-popover">
                   <div className="search-popover-title">
-                    {term ? "Результаты поиска" : "Задачи, письма и заметки"}
+                    {term
+                      ? "Результаты поиска"
+                      : "Задачи, письма, проекты, люди и действия"}
                     <button
                       className="icon-button"
                       aria-label="Закрыть поиск"
@@ -733,13 +764,24 @@ function Workspace() {
                       <X size={15} />
                     </button>
                   </div>
+                  <SearchExtras
+                    term={term}
+                    found={setExtraFound}
+                    close={() => setSearchOpen(false)}
+                    navigate={(target, id) => {
+                      navigate(target);
+                      setFocusId(id);
+                      setSearchOpen(false);
+                    }}
+                  />
                   {!term ? (
                     <p className="muted pad">
                       Начните вводить название или текст.
                     </p>
                   ) : !foundTasks.length &&
                     !foundNotes.length &&
-                    !foundMessages.length ? (
+                    !foundMessages.length &&
+                    !extraFound ? (
                     <Empty title="Ничего не найдено" />
                   ) : (
                     <>
