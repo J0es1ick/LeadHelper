@@ -145,11 +145,11 @@ export function Composer({
       if (a) img.setAttribute("src", "cid:" + a.contentId);
       else img.remove();
     });
-    const html = cleanHTML(copy.innerHTML, (src) =>
-      src.startsWith("cid:") &&
-      attachments.current.some((a) => "cid:" + a.contentId === src)
-        ? src
-        : null,
+    const html = cleanHTML(
+      copy.innerHTML,
+      (src) => src.startsWith("cid:") && attachments.current.some((a) => "cid:" + a.contentId === src)
+        ? src : null,
+      "editor",
     );
     return {
       html,
@@ -412,7 +412,7 @@ export function Composer({
               command(
                 "insertHTML",
                 html
-                  ? cleanHTML(html)
+                  ? cleanHTML(html, undefined, "paste")
                   : plainHTML(e.clipboardData.getData("text/plain")),
               );
             }}

@@ -101,12 +101,17 @@ func outgoingFixture() domain.Message {
 func TestSMTPAcceptedWithLostQuitAndRichMIME(t *testing.T) {
 	s, received := smtpFixture(t, "accept")
 	m := outgoingFixture()
+	m.Body = "Здравствуйте!\n\nПервая строка\nВторая строка"
+	m.HTML = `<p>Здравствуйте!</p><p><b>Первая строка</b><br><i>Вторая строка</i></p><img src="cid:photo">`
 	if e := s.Send(context.Background(), m); e != nil {
 		t.Fatal(e)
 	}
 	decoded, e := mailformat.Decode(<-received)
-	if e != nil || decoded.Subject != m.Subject || decoded.MessageID != m.MessageID || decoded.InReplyTo != m.InReplyTo || len(decoded.Attachments) != 1 || decoded.Attachments[0].ContentID != "photo" || !strings.Contains(decoded.HTML, "<b>") {
+	if e != nil || decoded.Subject != m.Subject || decoded.MessageID != m.MessageID || decoded.InReplyTo != m.InReplyTo || len(decoded.Attachments) != 1 || decoded.Attachments[0].ContentID != "photo" {
 		t.Fatalf("MIME roundtrip failed: %v", e)
+	}
+	if decoded.HTML != m.HTML || strings.ReplaceAll(decoded.Body, "\r\n", "\n") != m.Body {
+		t.Fatalf("SMTP body changed: HTML %q, plain text %q", decoded.HTML, decoded.Body)
 	}
 }
 func TestSMTPDeliveryOutcomes(t *testing.T) {
