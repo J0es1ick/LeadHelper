@@ -1,3 +1,4 @@
+import { apiURL } from "../../shared/context";
 import { endpoint } from "../../shared/api";
 export type ChatFileDraft = {
   id: string;
@@ -65,7 +66,7 @@ export function uploadChatFile(
     form.append("text", text);
     form.append("accountId", account);
     form.append("requestId", item.id);
-    request.open("POST", `/api/bitrix/chats/${endpoint(dialog)}/files`);
+    request.open("POST", apiURL(`/api/bitrix/chats/${endpoint(dialog)}/files`));
     request.setRequestHeader("X-LeadHelper", "1");
     request.timeout = 105000;
     request.upload.onprogress = (e) => {

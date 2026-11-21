@@ -1,3 +1,4 @@
+import { contextStorageKey } from "../shared/context";
 import { useSyncExternalStore } from "react";
 import {
   defaultReminders,
@@ -18,7 +19,7 @@ function browserStore<T>(
   function get() {
     if (volatile) return current;
     try {
-      const next = localStorage.getItem(key);
+      const next = localStorage.getItem(contextStorageKey(key));
       if (next !== raw) {
         raw = next;
         current = next ? parse(JSON.parse(next)) : initial;
@@ -32,7 +33,7 @@ function browserStore<T>(
     current = value;
     try {
       raw = JSON.stringify(value);
-      localStorage.setItem(key, raw);
+      localStorage.setItem(contextStorageKey(key), raw);
       volatile = false;
     } catch {
       volatile = true;

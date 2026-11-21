@@ -1,3 +1,4 @@
+import { apiURL } from "../shared/context";
 import { useEffect, useState } from "react";
 import { RefreshCw } from "lucide-react";
 export function UpdateNotice() {
@@ -13,7 +14,7 @@ export function UpdateNotice() {
     const check = async () => {
       if (document.hidden) return;
       try {
-        const response = await fetch("/api/health", {
+        const response = await fetch(apiURL("/api/health"), {
           cache: "no-store",
           signal: controller.signal,
         });

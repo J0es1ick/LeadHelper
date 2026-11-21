@@ -1,3 +1,4 @@
+import { apiURL } from "../../shared/context";
 import { lazy, Suspense, useEffect, useState } from "react";
 import {
   Download,
@@ -26,7 +27,7 @@ interface Preview extends SpreadsheetData {
 
 export function attachmentURL(messageId: string, attachmentId: string) {
   return (
-    "/api/mail/" +
+    apiURL("/api/mail/") +
     endpoint(messageId) +
     "/attachments/" +
     endpoint(attachmentId)

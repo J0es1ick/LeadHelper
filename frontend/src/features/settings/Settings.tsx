@@ -1,3 +1,4 @@
+import { PersonalContexts } from "./PersonalContexts";
 import { MailAccountSettings } from "./MailAccountSettings";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { unchanged } from "../../shared/live";
@@ -111,6 +112,7 @@ export function Settings({ integrations }: { integrations: () => void }) {
       </div>
       <form className="settings-layout" onSubmit={save}>
         <div>
+          <PersonalContexts />
           <MailAccountSettings />
           <RoleSettings
             value={form.access}

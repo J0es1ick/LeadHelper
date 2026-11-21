@@ -1,3 +1,4 @@
+import { apiURL } from "../../shared/context";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { poll, unchanged } from "../../shared/live";
 import {
@@ -341,7 +342,7 @@ function MessageCard({
                 </button>
                 <a
                   className="icon-button"
-                  href={"/api/mail/" + endpoint(message.id) + "/export"}
+                  href={apiURL("/api/mail/") + endpoint(message.id) + "/export"}
                   aria-label="Скачать это письмо EML"
                 >
                   <Download size={16} />

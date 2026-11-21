@@ -1,3 +1,4 @@
+import { apiURL } from "../../shared/context";
 import { useEffect, useRef, useState } from "react";
 import { Download, Plus, X } from "lucide-react";
 import { useData } from "../../app/store";
@@ -146,7 +147,7 @@ export function WorklogExport({
     const timeout = setTimeout(() => c.abort(), 30000);
     try {
       const response = await fetch(
-        `/api/jira/worklog-exports/${endpoint(status.id)}/file`,
+        apiURL(`/api/jira/worklog-exports/${endpoint(status.id)}/file`),
         { cache: "no-store", signal: c.signal },
       );
       if (!response.ok) {

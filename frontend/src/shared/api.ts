@@ -1,3 +1,4 @@
+import { apiURL, scopeAPIResponse } from "./context";
 export class APIError extends Error {
   constructor(
     message: string,
@@ -20,7 +21,7 @@ export async function api<T>(
   // A stalled read must not disable every subsequent automatic refresh.
   const timer = method === "GET" ? setTimeout(cancel, 20000) : undefined;
   try {
-    const response = await fetch("/api" + path, {
+    const response = await fetch(apiURL("/api" + path), {
       method,
       signal: controller.signal,
       cache: "no-store",
@@ -36,7 +37,7 @@ export async function api<T>(
       }
       throw new APIError(message, response.status);
     }
-    return (await response.json()) as T;
+    return scopeAPIResponse(await response.json()) as T;
   } catch (e) {
     if (controller.signal.aborted && !signal?.aborted)
       throw new Error(

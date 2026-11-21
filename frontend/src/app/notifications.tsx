@@ -1,3 +1,4 @@
+import { contextStorageKey } from "../shared/context";
 import { useEffect, useRef, useState } from "react";
 import {
   Bell,
@@ -34,7 +35,7 @@ function notificationText(n: InboxNotification, field: "title" | "text") {
 const preference = "leadhelper.notifications.desktop";
 function enabled() {
   try {
-    return localStorage.getItem(preference) === "on";
+    return localStorage.getItem(contextStorageKey(preference)) === "on";
   } catch {
     return false;
   }
@@ -76,14 +77,16 @@ export function useDesktopNotifications(
     let shared: string[] = [];
     try {
       shared = JSON.parse(
-        localStorage.getItem("leadhelper.notifications.shown") || "[]",
+        localStorage.getItem(
+          contextStorageKey("leadhelper.notifications.shown"),
+        ) || "[]",
       );
     } catch {}
     const ready = fresh.filter((n) => !shared.includes(n.id));
     if (!ready.length) return;
     try {
       localStorage.setItem(
-        "leadhelper.notifications.shown",
+        contextStorageKey("leadhelper.notifications.shown"),
         JSON.stringify([...ready.map((n) => n.id), ...shared].slice(0, 400)),
       );
     } catch {}
@@ -120,7 +123,7 @@ export function NotificationSettings() {
   async function toggle() {
     if (on) {
       try {
-        localStorage.setItem(preference, "off");
+        localStorage.setItem(contextStorageKey(preference), "off");
       } catch {}
       setOn(false);
       return;
@@ -139,7 +142,7 @@ export function NotificationSettings() {
         );
         return;
       }
-      localStorage.setItem(preference, "on");
+      localStorage.setItem(contextStorageKey(preference), "on");
       setOn(true);
       setMessage("");
     } catch {

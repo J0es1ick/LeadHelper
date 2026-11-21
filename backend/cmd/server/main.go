@@ -128,6 +128,13 @@ func main() {
 	server := &http.Server{Addr: env("HTTP_ADDR", "127.0.0.1:8090"), Handler: httpapi.New(service, env("STATIC_DIR", "../frontend/dist")), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 30 * time.Second, WriteTimeout: 120 * time.Second, IdleTimeout: 60 * time.Second, MaxHeaderBytes: 1 << 20}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+	contexts, err := httpapi.NewPersonalContexts(ctx, filepath.Dir(dataFile), server.Handler, personalContextFactory(env("STATIC_DIR", "../frontend/dist")))
+	if err != nil {
+		slog.Error("personal contexts could not be loaded", "error", err)
+		return
+	}
+	defer contexts.Close()
+	server.Handler = contexts.Handler()
 	interval, err := time.ParseDuration(env("MAIL_SYNC_INTERVAL", "20s"))
 	if err != nil || interval < 10*time.Second {
 		slog.Error("MAIL_SYNC_INTERVAL must be at least 10s")

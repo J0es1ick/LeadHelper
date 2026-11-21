@@ -1,3 +1,4 @@
+import { contextStorageKey } from "../shared/context";
 import { useEffect, useState } from "react";
 import { BellRing, Plus, X } from "lucide-react";
 import { useData } from "./store";
@@ -17,7 +18,9 @@ import { notificationRemoteText } from "../features/integrations/bitrix-model";
 function desktopReminder(notice: CalendarNotice) {
   try {
     if (
-      localStorage.getItem("leadhelper.notifications.desktop") !== "on" ||
+      localStorage.getItem(
+        contextStorageKey("leadhelper.notifications.desktop"),
+      ) !== "on" ||
       !("Notification" in window) ||
       Notification.permission !== "granted"
     )

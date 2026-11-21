@@ -1,3 +1,4 @@
+import { apiURL } from "../../shared/context";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { poll, unchanged } from "../../shared/live";
 import {
@@ -178,7 +179,7 @@ export function Mail({ focusId }: { focusId?: string }) {
     }
     try {
       await act(async () => {
-        const r = await fetch("/api/mail/import", {
+        const r = await fetch(apiURL("/api/mail/import"), {
           method: "POST",
           headers: { "X-LeadHelper": "1", "Content-Type": "message/rfc822" },
           body: file,
