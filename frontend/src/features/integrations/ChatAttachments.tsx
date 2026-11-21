@@ -90,7 +90,7 @@ export function ChatAttachments({
         </p>
       )}
       {preview && (
-        <BitrixFilePreview file={preview} onClose={() => setPreview(null)} />
+        <BitrixFilePreview file={preview} files={files} onClose={() => setPreview(null)} />
       )}
     </div>
   );

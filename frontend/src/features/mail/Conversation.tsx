@@ -34,7 +34,7 @@ export function Conversation({
   id: string;
   folder: string;
   onReply: (m: Message, forward?: boolean) => void;
-  onPreview: (messageId: string, file: Attachment) => void;
+  onPreview: (messageId: string, file: Attachment, files: Attachment[]) => void;
   onRead: (thread: MailThread) => void;
 }) {
   const { state, act } = useData();
@@ -181,7 +181,7 @@ function MessageCard({
   expanded: boolean;
   toggle: () => void;
   onReply: (m: Message, forward?: boolean) => void;
-  onPreview: (id: string, file: Attachment) => void;
+  onPreview: (id: string, file: Attachment, files: Attachment[]) => void;
   onViewed: (id: string) => Promise<void>;
 }) {
   const { state } = useData();
@@ -306,7 +306,7 @@ function MessageCard({
                       <button
                         className="attachment-open"
                         aria-label={"Предпросмотр: " + a.name}
-                        onClick={() => onPreview(message.id, a)}
+                        onClick={() => onPreview(message.id, a, message.attachments)}
                       >
                         <Paperclip size={19} />
                         <span>

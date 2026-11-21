@@ -1,5 +1,5 @@
 import { apiURL } from "../../shared/context";
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import {
   Download,
   FileText,
@@ -7,6 +7,8 @@ import {
   RotateCw,
   ZoomIn,
   ZoomOut,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 import { endpoint } from "../../shared/api";
 import { Modal } from "../../shared/ui";
@@ -37,20 +39,26 @@ export function attachmentURL(messageId: string, attachmentId: string) {
 export function AttachmentPreview({
   messageId,
   file,
+  files = [file],
   onClose,
 }: {
   messageId: string;
   file: Attachment;
+  files?: Attachment[];
   onClose: () => void;
 }) {
-  const url = attachmentURL(messageId, file.id);
+  const [selected, setSelected] = useState(file.id);
+  const current = files.find((item) => item.id === selected) || file;
+  const index = files.findIndex((item) => item.id === current.id);
+  const url = attachmentURL(messageId, current.id);
   return (
     <FilePreview
-      file={{ name: file.name, size: file.size ?? file.data.length * 0.75 }}
+      file={{ name: current.name, size: current.size ?? current.data.length * 0.75 }}
       downloadURL={url}
       previewURL={url + "/preview"}
       contentURL={url + "/preview/content"}
       onClose={onClose}
+      gallery={files.length > 1 ? { index, total: files.length, select: (next) => setSelected(files[next].id) } : undefined}
     />
   );
 }
@@ -62,6 +70,7 @@ export function FilePreview({
   contentURL,
   onClose,
   onDownload,
+  gallery,
 }: {
   file: { name: string; size: number };
   downloadURL: string;
@@ -69,8 +78,14 @@ export function FilePreview({
   contentURL: string;
   onClose: () => void;
   onDownload?: () => Promise<void>;
+  gallery?: { index: number; total: number; select: (index: number) => void };
 }) {
-  const [preview, setPreview] = useState<Preview | null>(null);
+  const root = useRef<HTMLDivElement>(null);
+  const [loaded, setLoaded] = useState<{ url: string; value: Preview } | null>(null);
+  const preview = loaded?.url === previewURL ? loaded.value : null;
+  const activeURL = useRef(previewURL);
+  activeURL.current = previewURL;
+  const touch = useRef<{ x: number; y: number } | null>(null);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
   const [zoom, setZoom] = useState(100);
@@ -80,10 +95,11 @@ export function FilePreview({
     if (!onDownload || downloading) return;
     setDownloading(true);
     setDownloadError("");
+    const startedURL = previewURL;
     try {
       await onDownload();
     } catch (e) {
-      setDownloadError((e as Error).message);
+      if (activeURL.current === startedURL) setDownloadError((e as Error).message);
     } finally {
       setDownloading(false);
     }
@@ -91,9 +107,11 @@ export function FilePreview({
 
   useEffect(() => {
     const controller = new AbortController();
-    setPreview(null);
+    setLoaded(null);
     setError("");
+    setDownloadError("");
     setZoom(100);
+    root.current?.closest('[role="dialog"]')?.scrollTo({ top: 0 });
     void fetch(previewURL, { signal: controller.signal })
       .then(async (response) => {
         if (!response.ok) {
@@ -102,17 +120,43 @@ export function FilePreview({
         }
         return response.json() as Promise<Preview>;
       })
-      .then(setPreview)
+      .then((value) => { if (!controller.signal.aborted) setLoaded({ url: previewURL, value }); })
       .catch((e: Error) => {
         if (!controller.signal.aborted) setError(e.message);
       });
     return () => controller.abort();
   }, [previewURL, attempt]);
 
+  useEffect(() => {
+    if (!gallery || gallery.total < 2) return;
+    const key = (event: KeyboardEvent) => {
+      const modal = root.current?.closest('[role="dialog"]');
+      if (Array.from(document.querySelectorAll('[role="dialog"]')).at(-1) !== modal) return;
+      const target = event.target as HTMLElement;
+      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
+          target.closest('input, textarea, select, [contenteditable="true"], [role="grid"], .office-sheet, .pdf-controls')) return;
+      const step = event.key === "ArrowLeft" ? -1 : event.key === "ArrowRight" ? 1 : 0;
+      const next = gallery.index + step;
+      if (step && next >= 0 && next < gallery.total) {
+        event.preventDefault();
+        gallery.select(next);
+      }
+    };
+    document.addEventListener("keydown", key);
+    return () => document.removeEventListener("keydown", key);
+  }, [gallery]);
+
   return (
     <Modal title={file.name} onClose={onClose} wide>
-      <div className="file-preview">
+      <div className="file-preview" ref={root}>
         <div className="file-preview-toolbar">
+          {gallery && gallery.total > 1 && (
+            <nav className="file-preview-gallery" aria-label="Вложения сообщения">
+              <button className="icon-button" aria-label="Предыдущее вложение" disabled={gallery.index <= 0} onClick={() => gallery.select(gallery.index - 1)}><ChevronLeft size={20} /></button>
+              <output aria-live="polite" aria-atomic="true">{gallery.index + 1} / {gallery.total}</output>
+              <button className="icon-button" aria-label="Следующее вложение" disabled={gallery.index >= gallery.total - 1} onClick={() => gallery.select(gallery.index + 1)}><ChevronRight size={20} /></button>
+            </nav>
+          )}
           <span>{formatFileSize(file.size)}</span>
           <span className="spacer" />
           {preview?.kind === "image" && !error && (
@@ -183,9 +227,22 @@ export function FilePreview({
         ) : (
           <>
             {preview.kind === "image" && (
-              <div className="file-preview-image">
+              <div className="file-preview-image"
+                onTouchStart={(event) => {
+                  touch.current = event.touches.length === 1 ? { x: event.touches[0].clientX, y: event.touches[0].clientY } : null;
+                }}
+                onTouchEnd={(event) => {
+                  const start = touch.current;
+                  touch.current = null;
+                  if (!gallery || zoom !== 100 || !start || !event.changedTouches.length) return;
+                  const dx = event.changedTouches[0].clientX - start.x;
+                  const dy = event.changedTouches[0].clientY - start.y;
+                  const next = gallery.index + (dx < 0 ? 1 : -1);
+                  if (Math.abs(dx) >= 60 && Math.abs(dy) < 40 && next >= 0 && next < gallery.total) gallery.select(next);
+                }}
+              >
                 <img
-                  key={attempt}
+                  key={contentURL + attempt}
                   src={contentURL}
                   alt={file.name}
                   style={{ width: `${zoom}%` }}
@@ -205,7 +262,7 @@ export function FilePreview({
                   </div>
                 }
               >
-                <PdfPreview url={contentURL} />
+                <PdfPreview key={contentURL} url={contentURL} />
               </Suspense>
             )}
             {preview.kind === "text" && (
@@ -217,12 +274,12 @@ export function FilePreview({
               <Suspense
                 fallback={<p role="status">Загружаем просмотрщик Word…</p>}
               >
-                <DocxPreview url={contentURL} fallback={preview.text || ""} />
+                <DocxPreview key={contentURL} url={contentURL} fallback={preview.text || ""} />
               </Suspense>
             )}
             {preview.kind === "table" && (
               <Suspense fallback={<p role="status">Загружаем таблицу…</p>}>
-                <SheetPreview sheets={preview.sheets} styles={preview.styles} />
+                <SheetPreview key={contentURL} sheets={preview.sheets} styles={preview.styles} />
               </Suspense>
             )}
             {preview.kind === "unsupported" && (

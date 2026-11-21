@@ -66,6 +66,7 @@ export function Mail({ focusId }: { focusId?: string }) {
     [preview, setPreview] = useState<{
       messageId: string;
       file: Attachment;
+      files: Attachment[];
     } | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const cursor = cursors[page];
@@ -568,7 +569,7 @@ export function Mail({ focusId }: { focusId?: string }) {
                       : value,
                   );
                 }}
-                onPreview={(messageId, file) => setPreview({ messageId, file })}
+                onPreview={(messageId, file, files) => setPreview({ messageId, file, files })}
               />
             </>
           ) : (
@@ -590,6 +591,7 @@ export function Mail({ focusId }: { focusId?: string }) {
         <AttachmentPreview
           messageId={preview.messageId}
           file={preview.file}
+          files={preview.files}
           onClose={() => setPreview(null)}
         />
       )}
