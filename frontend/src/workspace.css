@@ -225,6 +225,19 @@
 .connection-form textarea {
   width: 100%;
 }
+.connection-form > .modal-footer {
+  flex-wrap: wrap;
+  align-items: stretch;
+}
+.connection-form > .modal-footer .button {
+  min-height: 40px;
+  font-size: 13px;
+}
+@media (max-width: 480px) {
+  .connection-form > .modal-footer .button {
+    flex: 1 1 auto;
+  }
+}
 .remote-toolbar .segmented {
   max-width: 100%;
   overflow-x: auto;
@@ -233,21 +246,20 @@
   white-space: nowrap;
 }
 .remote-search {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  padding: 0 10px;
-  border-radius: 7px;
-  min-width: 270px;
+  flex-direction: row;
+  width: min(100%, 330px);
+  min-height: 40px;
+}
+.remote-search > svg {
+  flex-shrink: 0;
 }
 .remote-search input {
-  border: 0;
-  background: none;
-  padding: 10px;
-  outline-offset: -2px;
-  width: 100%;
+  font-size: 13px;
+  font-weight: 400;
+}
+.remote-search:focus-within {
+  border-color: var(--accent-strong);
+  box-shadow: 0 0 0 3px var(--focus-ring);
 }
 .remote-breadcrumb {
   margin-bottom: 18px;

@@ -207,6 +207,10 @@ export interface InboxNotification {
   read: boolean;
 }
 export interface RemoteItem {
+  createdBy?: string;
+  homepageId?: string;
+  ancestors?: { id: string; title: string }[];
+  hasChildren?: boolean;
   authorId?: string;
   chatId?: string;
   mentionMessageIds?: string[];

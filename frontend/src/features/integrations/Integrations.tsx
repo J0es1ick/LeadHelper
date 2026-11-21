@@ -276,6 +276,7 @@ function ConnectionForm({
   async function submit(e: FormEvent) {
     e.preventDefault();
     setError("");
+    setRequiresUpdate(false);
     setBusy(true);
     try {
       await act(
@@ -284,7 +285,14 @@ function ConnectionForm({
       );
       saved();
     } catch (e) {
-      setError((e as Error).message);
+      const message = (e as Error).message;
+      if ((e instanceof APIError && e.status === 404) ||
+          (c.id === "confluence" && message === "Некорректный или слишком большой ответ сервиса")) {
+        setRequiresUpdate(true);
+        setError("Запущена прежняя версия сервера LeadHelper. Обновите сервер под своей учётной записью Windows, затем повторите подключение.");
+      } else {
+        setError(message);
+      }
     } finally {
       setBusy(false);
     }
@@ -484,7 +492,7 @@ function ConnectionForm({
             </button>
             <button
               className="button primary"
-              disabled={busy || requiresUpdate}
+              disabled={busy}
             >
               {busy ? "Проверяем доступ…" : "Проверить и подключить"}
             </button>

@@ -146,7 +146,7 @@ func (h *Hub) Configure(ctx context.Context, id string, c domain.IntegrationConf
 		}
 	case "confluence":
 		p := &Confluence{URL: c.URL, Token: c.Token, Client: h.Client}
-		if _, e := p.Browse(ctx, domain.RemoteQuery{Kind: "spaces"}); e != nil {
+		if _, e := p.browse(ctx, domain.RemoteQuery{Kind: "spaces"}, 1); e != nil {
 			return e
 		}
 	}

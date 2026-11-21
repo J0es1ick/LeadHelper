@@ -21,6 +21,7 @@ import type { RemoteItem, RemotePage } from "../../shared/types";
 import { cleanHTML } from "../mail/html";
 import { ChatAttachments } from "./ChatAttachments";
 import { BitrixFilePreview } from "./BitrixFilePreview";
+import { ConfluenceSpace } from "./ConfluenceSpace";
 
 export function RemoteWorkspace({
   provider,
@@ -41,6 +42,7 @@ export function RemoteWorkspace({
   const [loading, setLoading] = useState(false);
   const [selected, setSelected] = useState<RemoteItem | null>(null);
   const [reload, setReload] = useState(0);
+  const [space, setSpace] = useState<{ item: RemoteItem; pageId?: string } | null>(null);
   const cursor = cursors[cursors.length - 1];
   useEffect(() => {
     if (focusId && provider === "bitrix") {
@@ -56,7 +58,7 @@ export function RemoteWorkspace({
     return () => clearTimeout(t);
   }, [search]);
   useEffect(() => {
-    if (state.settings.demo) return;
+    if (state.settings.demo || space) return;
     const abort = new AbortController();
     setLoading(true);
     setError("");
@@ -91,7 +93,7 @@ export function RemoteWorkspace({
       { signal: abort.signal, interval: 30000 },
     );
     return () => abort.abort();
-  }, [provider, kind, parent, cursor, term, reload, state.settings.demo]);
+  }, [provider, kind, parent, cursor, term, reload, state.settings.demo, space]);
   function section(next: string) {
     setKind(next);
     setParent("");
@@ -102,7 +104,11 @@ export function RemoteWorkspace({
     setSelected(null);
   }
   function open(item: RemoteItem) {
-    if (item.kind === "space") {
+    if (provider === "confluence" && item.kind === "space") {
+      setSpace({ item });
+    } else if (provider === "confluence" && item.kind === "page" && item.parent) {
+      setSpace({ item: { id: item.parent, title: item.text || item.parent }, pageId: item.id });
+    } else if (item.kind === "space") {
       setKind("pages");
       setParent(item.id);
       setParentName(item.title);
@@ -114,6 +120,11 @@ export function RemoteWorkspace({
     } else {
       setSelected(item);
     }
+  }
+  if (space && !state.settings.demo) {
+    return <ConfluenceSpace key={space.item.id} space={space.item} initialPage={space.pageId}
+      back={() => setSpace(null)}
+      changeSpace={(key, title, pageId) => setSpace({ item: { id: key, title }, pageId })} />;
   }
   const tabs =
     provider === "bitrix"
@@ -164,9 +175,10 @@ export function RemoteWorkspace({
           ))}
         </div>
         {provider === "confluence" && kind === "pages" && (
-          <label className="remote-search">
-            <Search size={17} />
+          <label className="remote-search search-field">
+            <Search size={17} aria-hidden="true" />
             <input
+              type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Поиск по содержимому страниц"

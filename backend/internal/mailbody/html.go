@@ -29,6 +29,18 @@ func SafeURL(value string, image bool) bool {
 	return ((u.Scheme == "https" || u.Scheme == "http") && u.Host != "") || (!image && u.Scheme == "mailto")
 }
 func Clean(source string) string {
+	return clean(source, nil)
+}
+
+func CleanConfluence(source, pageURL string) string {
+	base, err := url.Parse(pageURL)
+	if err != nil || base.Scheme != "https" || base.Host == "" || base.User != nil {
+		base = nil
+	}
+	return clean(source, base)
+}
+
+func clean(source string, wiki *url.URL) string {
 	doc, err := html.Parse(strings.NewReader(source))
 	if err != nil {
 		return ""
@@ -53,6 +65,41 @@ func Clean(source string) string {
 			for _, v := range n.Attr {
 				if v.Namespace != "" {
 					continue
+				}
+				if wiki != nil {
+					if v.Key == "class" && n.Data == "div" {
+						var layout []string
+						for _, class := range strings.Fields(v.Val) {
+							switch class {
+							case "columnLayout", "cell", "two-equal", "three-equal", "two-left-sidebar", "two-right-sidebar", "three-with-sidebars", "confluence-information-macro", "panel", "panelHeader", "panelContent", "codeContent":
+								layout = append(layout, "wiki-"+class)
+							}
+						}
+						if len(layout) != 0 {
+							a = append(a, html.Attribute{Key: "class", Val: strings.Join(layout, " ")})
+						}
+					}
+					if n.Data == "a" && v.Key == "data-linked-resource-id" && v.Val != "" && len(v.Val) <= 19 && strings.Trim(v.Val, "0123456789") == "" {
+						for _, attr := range n.Attr {
+							if attr.Key == "data-linked-resource-type" && (attr.Val == "page" || attr.Val == "blogpost") {
+								a = append(a, html.Attribute{Key: "data-wiki-page", Val: v.Val})
+								break
+							}
+						}
+					}
+					if v.Key == "id" && v.Val != "" {
+						a = append(a, html.Attribute{Key: "id", Val: "wiki-anchor-" + v.Val})
+					}
+					if (n.Data == "a" && v.Key == "href") || (n.Data == "img" && v.Key == "src") {
+						target, err := wiki.Parse(v.Val)
+						if err != nil || target.User != nil || v.Val == "" {
+							continue
+						}
+						if n.Data == "img" && (target.Scheme != wiki.Scheme || target.Host != wiki.Host) {
+							continue
+						}
+						v.Val = target.String()
+					}
 				}
 				quote := ""
 				if v.Key == "type" && v.Val == "cite" {

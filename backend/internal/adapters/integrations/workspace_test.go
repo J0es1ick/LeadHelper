@@ -91,6 +91,109 @@ func TestConfluenceSearchEscapingAndPagination(t *testing.T) {
 		t.Fatal("invalid Confluence paging", e)
 	}
 }
+
+func TestConfluenceConnectAndBrowseDataCenter(t *testing.T) {
+	ctx := context.Background()
+	const contentID = "9007199254740993"
+	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Authorization") != "Bearer test-pat" {
+			w.WriteHeader(http.StatusUnauthorized)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		switch r.URL.Path {
+		case "/wiki/rest/api/space":
+			if limit := r.URL.Query().Get("limit"); limit != "1" && limit != "25" {
+				t.Errorf("unexpected space limit %q", limit)
+			}
+			fmt.Fprint(w, `{"results":[{"id":786433,"key":"TEAM","name":"Team"}]}`)
+		case "/wiki/rest/api/content/search":
+			fmt.Fprint(w, `{"results":[{"id":9007199254740993,"title":"Notes"}]}`)
+		case "/wiki/rest/api/content/" + contentID:
+			fmt.Fprint(w, `{"id":"9007199254740993","title":"Notes","body":{"view":{"value":"<p>Details</p>"}}}`)
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer srv.Close()
+	saved := false
+	h, _ := NewHub(nil, nil, func([]byte) error { saved = true; return nil })
+	h.Client = srv.Client()
+	config := domain.IntegrationConfig{URL: srv.URL + "/wiki", Token: "test-pat"}
+	if err := h.Configure(ctx, "confluence", config); err != nil || !saved {
+		t.Fatalf("connect with numeric space ID: %v", err)
+	}
+	for _, tc := range []struct{ kind, queryID, wantID string }{
+		{"spaces", "", "TEAM"}, {"pages", "TEAM", contentID}, {"page", contentID, contentID},
+	} {
+		p, err := h.confluence().Browse(ctx, domain.RemoteQuery{Kind: tc.kind, ID: tc.queryID})
+		if err != nil || len(p.Items) != 1 || p.Items[0].ID != tc.wantID {
+			t.Fatalf("%s: unexpected page %+v, error %v", tc.kind, p, err)
+		}
+	}
+}
+
+func TestConfluenceRejectsUnexpectedConnectionResponse(t *testing.T) {
+	for _, tc := range []struct{ kind, content, want string }{
+		{"text/html", "<html>Sign in</html>", "веб-страницу"},
+		{"application/json", `{"error":"access denied"}`, "без списка результатов"},
+		{"application/json", `{"results":[{"id":{}}]}`, "Формат ответа"},
+	} {
+		t.Run(tc.want, func(t *testing.T) {
+			srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				w.Header().Set("Content-Type", tc.kind)
+				fmt.Fprint(w, tc.content)
+			}))
+			defer srv.Close()
+			h, _ := NewHub(nil, nil, func([]byte) error { t.Fatal("unexpected save"); return nil })
+			h.Client = srv.Client()
+			err := h.Configure(context.Background(), "confluence", domain.IntegrationConfig{URL: srv.URL, Token: "test-pat"})
+			if err == nil || !strings.Contains(err.Error(), tc.want) {
+				t.Fatalf("unexpected diagnostic: %v", err)
+			}
+		})
+	}
+}
+
+func TestConfluenceSpaceTreeAndArticle(t *testing.T) {
+	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		switch r.URL.Path {
+		case "/wiki/rest/api/space/TEAM":
+			fmt.Fprint(w, `{"key":"TEAM","name":"Team","homepage":{"id":123}}`)
+		case "/wiki/rest/api/content/123/child/page":
+			if r.URL.Query().Get("start") != "5" {
+				t.Error("missing children cursor")
+			}
+			fmt.Fprint(w, `{"results":[{"id":"456","title":"Guide","childTypes":{"page":{"value":false}}}],"_links":{"next":"/next"}}`)
+		case "/wiki/rest/api/content/456":
+			fmt.Fprint(w, `{"id":"456","title":"Guide","space":{"key":"TEAM","name":"Team"},"ancestors":[{"id":123,"title":"Home"}],"_links":{"webui":"/display/TEAM/Guide"},"body":{"view":{"value":"<div class='columnLayout two-equal'><div class='cell'><a data-linked-resource-id='789' data-linked-resource-type='page' href='/wiki/display/TEAM/Related'>Related</a></div></div>"}}}`)
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer srv.Close()
+	c := Confluence{URL: srv.URL + "/wiki", Token: "test", Client: srv.Client()}
+	get := func(kind, id, cursor string) domain.RemotePage {
+		t.Helper()
+		p, err := c.Browse(context.Background(), domain.RemoteQuery{Kind: kind, ID: id, Cursor: cursor})
+		if err != nil || len(p.Items) != 1 {
+			t.Fatalf("%s: unexpected result: %v", kind, err)
+		}
+		return p
+	}
+	if get("space", "TEAM", "").Items[0].HomepageID != "123" {
+		t.Fatal("lost homepage")
+	}
+	child := get("children", "123", "5")
+	if child.Next != "6" || child.Items[0].ID != "456" || child.Items[0].HasChildren == nil || *child.Items[0].HasChildren {
+		t.Fatal("lost child metadata")
+	}
+	doc := get("page", "456", "").Items[0]
+	if len(doc.Ancestors) != 1 || doc.Ancestors[0].ID != "123" || doc.Parent != "TEAM" || doc.URL != srv.URL+"/wiki/display/TEAM/Guide" || !strings.Contains(doc.HTML, `data-wiki-page="789"`) || !strings.Contains(doc.HTML, `wiki-columnLayout wiki-two-equal`) {
+		t.Fatal("lost article structure")
+	}
+}
 func TestHubDoesNotExposeOrForwardSavedSecretsToNewOrigin(t *testing.T) {
 	saved := false
 	h, _ := NewHub(map[string]domain.IntegrationConfig{"jira": {URL: "https://pm.example.test", Token: "private-token"}, "bitrix": {URL: "https://portal.example.test/rest/7/private-key/"}}, nil, func([]byte) error { saved = true; return nil })

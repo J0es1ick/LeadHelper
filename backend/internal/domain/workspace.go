@@ -4,6 +4,10 @@ import "time"
 
 // Remote collections are paged and fetched on demand, never added to /state.
 type RemoteItem struct {
+	CreatedBy         string              `json:"createdBy,omitempty"`
+	HomepageID        string              `json:"homepageId,omitempty"`
+	Ancestors         []ConfluencePageRef `json:"ancestors,omitempty"`
+	HasChildren       *bool               `json:"hasChildren,omitempty"`
 	AuthorID          string              `json:"authorId,omitempty"`
 	ChatID            string              `json:"chatId,omitempty"`
 	MentionMessageIDs []string            `json:"mentionMessageIds,omitempty"`
@@ -36,6 +40,10 @@ type RemoteItem struct {
 	MessageID         string              `json:"messageId,omitempty"`
 	ReadMessageID     string              `json:"readMessageId,omitempty"`
 	Own               bool                `json:"own,omitempty"`
+}
+type ConfluencePageRef struct {
+	ID    string `json:"id"`
+	Title string `json:"title"`
 }
 type MessageReference struct {
 	DialogID  string `json:"dialogId"`

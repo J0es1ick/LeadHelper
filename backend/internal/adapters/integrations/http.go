@@ -9,6 +9,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"strings"
 	"time"
 )
 
@@ -53,8 +54,18 @@ func request(ctx context.Context, c *http.Client, method, endpoint string, body 
 	if out == nil {
 		return nil
 	}
-	if err = json.NewDecoder(io.LimitReader(resp.Body, 20<<20)).Decode(out); err != nil {
-		return errors.New("Некорректный или слишком большой ответ сервиса")
+	const maxResponse = 20 << 20
+	limited := &io.LimitedReader{R: resp.Body, N: maxResponse + 1}
+	decoder := json.NewDecoder(limited)
+	err = decoder.Decode(out)
+	if decoder.InputOffset() > maxResponse || (err != nil && limited.N == 0) {
+		return errors.New("Ответ API превышает 20 МБ")
+	}
+	if err != nil {
+		if strings.HasPrefix(strings.ToLower(resp.Header.Get("Content-Type")), "text/html") {
+			return errors.New("Сервис вернул веб-страницу вместо ответа API. Проверьте базовый адрес сервера и настройки входа")
+		}
+		return errors.New("Формат ответа API не соответствует ожидаемому")
 	}
 	return nil
 }
