@@ -65,14 +65,21 @@ func Build(name, contentType string, data []byte) Preview {
 	return build(name, contentType, data, previewLimits)
 }
 
-type sheetLimits struct{ rows, columns, sheets, cells, text, cellText int }
+type sheetLimits struct {
+	rows, columns, sheets, cells, text, cellText int
+	importData                                   bool
+}
 
-var previewLimits = sheetLimits{maxRows, maxColumns, 10, 100000, maxText, 10000}
+var previewLimits = sheetLimits{rows: maxRows, columns: maxColumns, sheets: 10, cells: 100000, text: maxText, cellText: 10000}
+var importLimits = sheetLimits{rows: 5000, columns: 400, sheets: 40, cells: 300000, text: 2 << 20, cellText: 60000, importData: true}
 
 // ImportSpreadsheet reads a bounded workbook independently of the smaller viewer limits.
 // Truncation is reported so the caller can reject a partial import.
 func ImportSpreadsheet(name string, data []byte) Preview {
-	return build(name, "", data, sheetLimits{5000, 400, 40, 300000, 2 << 20, 60000})
+	if len(data) > 5<<20 {
+		return importFailurePreview(importLimit("Размер таблицы превышает 5 МБ."))
+	}
+	return build(name, "", data, importLimits)
 }
 func build(name, contentType string, data []byte, limits sheetLimits) Preview {
 	maxRows, maxColumns, maxText := limits.rows, limits.columns, limits.text
@@ -83,9 +90,15 @@ func build(name, contentType string, data []byte, limits sheetLimits) Preview {
 		return Preview{Kind: "image"}
 	}
 	ext := strings.ToLower(path.Ext(name))
+	if limits.importData && (ext == ".csv" || ext == ".tsv") {
+		return importDelimited(name, data, limits)
+	}
 	if ext == ".docx" || ext == ".xlsx" || ext == ".pptx" {
 		preview, err := office(ext, data, limits)
 		if err != nil {
+			if limits.importData {
+				return importFailurePreview(err)
+			}
 			return Preview{Kind: "unsupported", Notice: "Не удалось прочитать документ: файл повреждён, защищён паролем или превышает лимит предпросмотра. Скачайте оригинал."}
 		}
 		return preview
@@ -160,8 +173,9 @@ func build(name, contentType string, data []byte, limits sheetLimits) Preview {
 }
 
 type officeArchive struct {
-	files     map[string]*zip.File
-	remaining int64
+	files      map[string]*zip.File
+	remaining  int64
+	importData bool
 }
 
 func (a *officeArchive) read(name string) ([]byte, error) {
@@ -169,7 +183,25 @@ func (a *officeArchive) read(name string) ([]byte, error) {
 	if !ok {
 		return nil, fmt.Errorf("missing document part %s", name)
 	}
-	if f.UncompressedSize64 > maxXML || f.UncompressedSize64 > uint64(a.remaining) {
+	if f.UncompressedSize64 > maxXML {
+		if a.importData {
+			block := "Служебные данные XLSX"
+			switch path.Base(name) {
+			case "sharedStrings.xml":
+				block = "Словарь текстов XLSX"
+			case "styles.xml":
+				block = "Оформление XLSX"
+			case "workbook.xml":
+				block = "Описание листов XLSX"
+			}
+			return nil, importLimit(block + " превышает 8 МБ в распакованном виде. Сохраните копию с меньшим объёмом оформления и данных.")
+		}
+		return nil, errors.New("document too large")
+	}
+	if f.UncompressedSize64 > uint64(a.remaining) {
+		if a.importData {
+			return nil, importLimit("Общий распакованный объём XLSX превышает 64 МБ. Разделите книгу на части.")
+		}
 		return nil, errors.New("document too large")
 	}
 	r, err := f.Open()
@@ -194,9 +226,16 @@ func office(ext string, data []byte, options ...sheetLimits) (Preview, error) {
 		return Preview{}, err
 	}
 	if len(z.File) > 10000 {
+		if ext == ".xlsx" && len(options) > 0 && options[0].importData {
+			return Preview{}, importLimit("Внутри XLSX больше 10 000 составных частей. Сохраните нужные листы в новую книгу.")
+		}
 		return Preview{}, errors.New("too many document parts")
 	}
 	a := &officeArchive{files: map[string]*zip.File{}, remaining: maxExpanded}
+	if ext == ".xlsx" && len(options) > 0 && options[0].importData {
+		a.importData = true
+		a.remaining = maxImportExpanded
+	}
 	for _, f := range z.File {
 		a.files[f.Name] = f
 	}
@@ -394,10 +433,23 @@ func spreadsheet(a *officeArchive, options ...sheetLimits) (Preview, error) {
 	}
 	textBudget := limits.text
 	if len(book.Sheets) > limits.sheets {
+		if limits.importData {
+			return Preview{}, importLimit(fmt.Sprintf("В книге %d листов; за один импорт можно прочитать не более %d. Сохраните нужные листы в отдельную книгу.", len(book.Sheets), limits.sheets))
+		}
 		book.Sheets = book.Sheets[:limits.sheets]
 		p.Truncated = true
 	}
 	for _, sheet := range book.Sheets {
+		if limits.importData {
+			parsed, e := readImportSheet(a, targets[sheet.ID], sheet.Name, shared, limits, &allocated, &textBudget)
+			if e != nil {
+				return Preview{}, e
+			}
+			parsed.Hidden = sheet.State == "hidden" || sheet.State == "veryHidden"
+			parsed.Date1904 = book.Properties.Date1904
+			p.Sheets = append(p.Sheets, parsed)
+			continue
+		}
 		if textBudget == 0 {
 			p.Truncated = true
 			break

@@ -35,18 +35,22 @@ func TestProjectImportRejectsTruncationAndInvalidEncoding(t *testing.T) {
 		t.Fatal(w.Code, w.Body.String(), err)
 	}
 	for _, tc := range []struct {
-		name string
-		data []byte
+		name    string
+		data    []byte
+		message string
 	}{
-		{"too-many.csv", []byte(strings.Repeat("project,status\n", 5001))},
-		{"columns.csv", []byte(strings.Repeat("column;", 401))},
-		{"encoding.csv", []byte{0xef, 0xf0, 0xee, 0xe5, 0xea, 0xf2}},
-		{"bad.xlsx", []byte("not a zip")},
-		{"wrong.html", []byte("<html>test</html>")},
+		{"too-many.csv", []byte(strings.Repeat("project,status\n", 5001)), "5000 строк"},
+		{"columns.csv", []byte(strings.Repeat("column;", 401)), "предел — 400"},
+		{"encoding.csv", []byte{0xef, 0xf0, 0xee, 0xe5, 0xea, 0xf2}, "UTF-8"},
+		{"bad.xlsx", []byte("not a zip"), "повреждён"},
+		{"wrong.html", []byte("<html>test</html>"), "Выберите XLSX"},
 	} {
-		if w = parse(tc.name, tc.data); w.Code != 400 {
+		if w = parse(tc.name, tc.data); w.Code != 400 || !strings.Contains(w.Body.String(), tc.message) {
 			t.Fatal(tc.name, w.Code, w.Body.String())
 		}
+	}
+	if w = parse("formatted.csv", []byte("Project,Status"+strings.Repeat(",", 500)+"\nSite,Active\n"+strings.Repeat(",,,\n", 5100))); w.Code != 200 {
+		t.Fatal("formatting-only tail rejected", w.Code, w.Body.String())
 	}
 	req := httptest.NewRequest("GET", "http://localhost:8090/api/projects", nil)
 	w = httptest.NewRecorder()

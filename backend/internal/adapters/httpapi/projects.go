@@ -71,8 +71,8 @@ func (a *API) projectRoutes(mux *http.ServeMux) {
 			return
 		}
 		p := filepreview.ImportSpreadsheet(in.Name, b)
-		if p.Kind != "table" || p.Truncated {
-			send(w, 400, map[string]string{"error": "Таблица повреждена или превышает лимит: 5000 строк на лист, 400 столбцов, 40 листов, 300 000 ячеек и 2 МБ текста. Разделите её на части."})
+		if message := filepreview.ImportError(p); message != "" {
+			send(w, 400, map[string]string{"error": message})
 			return
 		}
 		send(w, 200, p)
