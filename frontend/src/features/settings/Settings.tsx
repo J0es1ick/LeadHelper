@@ -1,3 +1,4 @@
+import { BackupSettings } from "./BackupSettings";
 import { GettingStarted } from "../personal/GettingStarted";
 import { PersonalContexts } from "./PersonalContexts";
 import { MailAccountSettings } from "./MailAccountSettings";
@@ -116,6 +117,7 @@ export function Settings({ integrations }: { integrations: () => void }) {
         <div>
           <GettingStarted />
           <PersonalContexts />
+          <BackupSettings />
           <MailAccountSettings />
           <RoleSettings
             value={form.access}

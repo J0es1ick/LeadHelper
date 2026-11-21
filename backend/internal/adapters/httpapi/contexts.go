@@ -125,6 +125,7 @@ func (p *PersonalContexts) Close() {
 }
 func (p *PersonalContexts) Handler() http.Handler {
 	m := http.NewServeMux()
+	m.HandleFunc("POST /api/personal-contexts/restore", p.restore)
 	m.HandleFunc("GET /api/personal-contexts", func(w http.ResponseWriter, r *http.Request) {
 		p.mu.Lock()
 		defer p.mu.Unlock()

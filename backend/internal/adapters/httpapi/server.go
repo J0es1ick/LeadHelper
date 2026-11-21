@@ -38,6 +38,7 @@ func New(s *application.Service, static string) http.Handler {
 	a.taskRoutes(mux)
 	a.personalRoutes(mux)
 	a.teamImportRoutes(mux)
+	mux.HandleFunc("GET /api/backup", a.backup)
 	a.jiraFeatureRoutes(mux)
 	a.worklogExportRoutes(mux)
 	mux.HandleFunc("POST /api/bitrix/chats/{id}/files", a.bitrixUpload)
