@@ -8,6 +8,12 @@ import (
 	"time"
 )
 
+type ProductionRepository interface {
+	Production(context.Context, bool) (domain.ProductionBoard, error)
+	SaveProduction(context.Context, bool, string, domain.ProductionBoard, []domain.ProductionUpload, []string) error
+	ProductionFile(context.Context, bool, string) (domain.ProductionUpload, error)
+}
+
 type JiraIssueSource interface {
 	SiteID() string
 	CreationProjects(context.Context) ([]domain.JiraOption, error)

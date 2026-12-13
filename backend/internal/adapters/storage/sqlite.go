@@ -82,6 +82,9 @@ func OpenSQLite(path, legacy string, seed domain.State) (*SQLiteRepository, erro
 	if _, err = db.Exec(personalSchema); err != nil {
 		return nil, err
 	}
+	if _, err = db.Exec(productionSchema); err != nil {
+		return nil, err
+	}
 	var count int
 	if err = db.QueryRow("SELECT count(*) FROM core").Scan(&count); err != nil {
 		return nil, err
