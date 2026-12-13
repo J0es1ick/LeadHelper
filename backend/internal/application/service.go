@@ -191,7 +191,7 @@ func (s *Service) Settings(ctx context.Context, v domain.Settings) error {
 	if _, e := mail.ParseAddress(v.Email); e != nil {
 		return invalid("Некорректный email")
 	}
-	keys := []string{"planner", "backlog", "projects", "team", "mail", "notes", "reports", "jira", "bitrix", "confluence"}
+	keys := []string{"planner", "backlog", "projects", "team", "mail", "notes", "reports", "jira", "bitrix", "confluence", "production"}
 	for k := range v.Modules {
 		if !slices.Contains(keys, k) {
 			return invalid("Неизвестный модуль")
