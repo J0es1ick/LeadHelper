@@ -231,82 +231,78 @@ export function Mail({ focusId }: { focusId?: string }) {
   }
   return (
     <>
-      <div className="page-heading heading-flex">
-        <div>
-          <div className="eyebrow">РАБОЧАЯ КОММУНИКАЦИЯ</div>
-          <h1>Почта</h1>
-          <p>Важные разговоры рядом с задачами и планами.</p>
-        </div>
+      <header className="communication-toolbar">
+        <h1>Почта</h1>
+        {state.settings.demo ? (
+          <div className="demo-notice">
+            <span className="live-dot" />
+            Демонстрационная почта. Письма остаются внутри LeadHelper.
+          </div>
+        ) : (
+          <details
+            className={
+              "mail-sync-panel mail-connection-card " +
+              (state.mailSync?.state === "error" ? "has-error" : "")
+            }
+          >
+            <summary>
+              <span className="mail-connection-icon">
+                {state.mailSync?.state === "syncing" ? (
+                  <RefreshCw size={18} className="spin" />
+                ) : state.mailSync?.state === "error" ? (
+                  <AlertCircle size={18} />
+                ) : state.mailConnection?.configured ? (
+                  <CircleCheck size={18} />
+                ) : (
+                  <MailIcon size={18} />
+                )}
+              </span>
+              <span className="mail-connection-label">
+                <strong>
+                  {state.mailSync?.state === "syncing"
+                    ? "Получаем почту…"
+                    : state.mailSync?.state === "error"
+                      ? "Есть ошибка синхронизации"
+                      : state.mailConnection?.configured
+                        ? "Почта подключена"
+                        : "Ожидаем подключения почты"}
+                </strong>
+                <span>{state.mailConnection?.email || state.settings.email}</span>
+              </span>
+              <span className="mail-connection-more">Подробности</span>
+              <ChevronDown size={16} className="mail-connection-chevron" />
+            </summary>
+            <div className="mail-connection-details">
+              <p>
+                {state.mailSync?.error ||
+                  "Почта проверяется автоматически, в том числе после простоя компьютера."}
+              </p>
+              {state.mailSync?.lastSuccessAt && (
+                <small>
+                  Последняя проверка:{" "}
+                  {new Date(state.mailSync.lastSuccessAt).toLocaleString("ru-RU")}
+                </small>
+              )}
+              <small>
+                Отметки и перемещения сохраняются локально.{" "}
+                {state.mailConnection?.sendConfigured
+                  ? "Отправка через SMTP подключена."
+                  : "Отправка пока не подключена."}{" "}
+                <a href="#integrations">Настройки подключения</a>
+              </small>
+            </div>
+          </details>
+        )}
         <button
-          className="button"
+          className="button communication-refresh"
           disabled={syncing || state.mailSync?.state === "syncing"}
           onClick={() => void sync()}
         >
           <RefreshCw size={16} className={syncing ? "spin" : ""} />
           {syncing ? "Загрузка…" : "Получить почту"}
         </button>
-      </div>
-      {state.settings.demo ? (
-        <div className="demo-notice">
-          <span className="live-dot" />
-          Демонстрационная почта. Письма остаются внутри LeadHelper.
-        </div>
-      ) : (
-        <details
-          className={
-            "mail-sync-panel mail-connection-card " +
-            (state.mailSync?.state === "error" ? "has-error" : "")
-          }
-        >
-          <summary>
-            <span className="mail-connection-icon">
-              {state.mailSync?.state === "syncing" ? (
-                <RefreshCw size={18} className="spin" />
-              ) : state.mailSync?.state === "error" ? (
-                <AlertCircle size={18} />
-              ) : state.mailConnection?.configured ? (
-                <CircleCheck size={18} />
-              ) : (
-                <MailIcon size={18} />
-              )}
-            </span>
-            <span className="mail-connection-label">
-              <strong>
-                {state.mailSync?.state === "syncing"
-                  ? "Получаем почту…"
-                  : state.mailSync?.state === "error"
-                    ? "Есть ошибка синхронизации"
-                    : state.mailConnection?.configured
-                      ? "Почта подключена"
-                      : "Ожидаем подключения почты"}
-              </strong>
-              <span>{state.mailConnection?.email || state.settings.email}</span>
-            </span>
-            <span className="mail-connection-more">Подробности</span>
-            <ChevronDown size={16} className="mail-connection-chevron" />
-          </summary>
-          <div className="mail-connection-details">
-            <p>
-              {state.mailSync?.error ||
-                "Почта проверяется автоматически, в том числе после простоя компьютера."}
-            </p>
-            {state.mailSync?.lastSuccessAt && (
-              <small>
-                Последняя проверка:{" "}
-                {new Date(state.mailSync.lastSuccessAt).toLocaleString("ru-RU")}
-              </small>
-            )}
-            <small>
-              Отметки и перемещения сохраняются локально.{" "}
-              {state.mailConnection?.sendConfigured
-                ? "Отправка через SMTP подключена."
-                : "Отправка пока не подключена."}{" "}
-              <a href="#integrations">Настройки подключения</a>
-            </small>
-          </div>
-        </details>
-      )}
-      <div className="mail-layout">
+      </header>
+      <div className={"mail-layout" + (current ? " has-thread" : "")}>
         <aside className="mail-folders">
           <button
             className="button primary compose-button"
@@ -497,6 +493,9 @@ export function Mail({ focusId }: { focusId?: string }) {
           {current ? (
             <>
               <div className="mail-actions">
+                <button className="text-button mail-back" onClick={() => setSelected(null)}>
+                  <ChevronLeft size={17} /> К письмам
+                </button>
                 <button
                   className={
                     "icon-button " + (current.starred ? "starred" : "")

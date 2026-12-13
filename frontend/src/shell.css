@@ -869,3 +869,122 @@
     margin-left: 30px;
   }
 }
+/* Communication screens give the remaining viewport to the conversation. */
+.main-content:is([data-page="mail"], [data-page="bitrix"]) {
+  padding-block: 12px;
+}
+.communication-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-bottom: 10px;
+}
+.communication-toolbar h1 {
+  margin: 0;
+  font-size: 22px;
+  line-height: 1.2;
+}
+.communication-toolbar .communication-refresh {
+  margin-left: auto;
+  flex-shrink: 0;
+}
+.communication-toolbar .bx-tabs.animated-tabs,
+.communication-toolbar .demo-notice,
+.communication-toolbar .mail-connection-card {
+  margin: 0;
+}
+.communication-toolbar .bx-tabs.animated-tabs button {
+  padding: 7px 12px;
+  white-space: nowrap;
+}
+.communication-toolbar .mail-connection-card {
+  max-width: 100%;
+}
+.communication-toolbar .mail-connection-card > summary {
+  min-height: 38px;
+  gap: 8px;
+  padding: 4px 12px;
+}
+.communication-toolbar .mail-connection-icon {
+  width: 26px;
+  height: 26px;
+}
+.communication-toolbar .mail-connection-label {
+  flex-flow: row wrap;
+  align-items: center;
+  gap: 2px 8px;
+}
+.app-body:has(> main > .bx-messenger, > .mail-page) {
+  height: calc(100dvh - 38px);
+}
+.main-content:has(> .bx-messenger), .main-content.mail-page {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.main-content > .bx-messenger, .mail-page > .mail-layout {
+  height: auto;
+  flex: 1 1 0;
+  min-height: 320px;
+}
+.mail-actions .mail-back {
+  display: none;
+}
+@media (max-width: 1000px) {
+  .mail-layout.has-thread {
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  }
+  .mail-layout.has-thread > :is(.mail-folders, .mail-list),
+  .mail-layout:not(.has-thread) > .mail-reader {
+    display: none;
+  }
+  .mail-layout > :is(.mail-folders, .mail-list, .mail-reader) {
+    min-height: 0;
+    max-height: none;
+  }
+  .mail-layout > .mail-folders {
+    overflow-y: auto;
+  }
+  .mail-actions .mail-back {
+    display: inline-flex;
+    margin-right: auto;
+  }
+  .navigation-expanded .main-content:is([data-page="mail"], [data-page="bitrix"]) {
+    padding-top: 12px;
+  }
+  .navigation-expanded .communication-toolbar {
+    padding-inline-start: 54px;
+    min-height: 42px;
+  }
+}
+@media (max-width: 760px) {
+  .app-body:has(> main > .bx-messenger, > .mail-page) {
+    height: calc(100dvh - 18px);
+  }
+  .communication-toolbar {
+    gap: 7px;
+  }
+  .mail-layout:not(.has-thread) {
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .mail-layout:not(.has-thread) > .mail-folders {
+    flex-flow: row nowrap;
+    align-items: center;
+    overflow: auto hidden;
+    padding: 6px;
+  }
+  .mail-folders > button {
+    flex: none;
+    width: auto;
+    margin: 0;
+    white-space: nowrap;
+  }
+  .communication-toolbar .bx-tabs,
+  .communication-toolbar .mail-connection-card,
+  .communication-toolbar .demo-notice {
+    flex-basis: 100%;
+    order: 1;
+    min-width: 0;
+  }
+}

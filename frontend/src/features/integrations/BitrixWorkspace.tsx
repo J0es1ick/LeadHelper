@@ -285,34 +285,33 @@ export function BitrixWorkspace({
   }
   return (
     <>
-      <div className="page-heading heading-flex">
-        <div>
-          <div className="eyebrow">КОМАНДА И ОБЩЕНИЕ</div>
-          <h1>Битрикс24</h1>
-          <p>Разговоры, люди и события вашей команды.</p>
-        </div>
-        <button className="button" onClick={() => { setRefresh((n) => n + 1); if (kind === "chats") dialogs.recent.retry(); }}>
+      <header className="communication-toolbar">
+        <h1>Битрикс24</h1>
+        <AnimatedTabs
+          className="bx-tabs"
+          label="Разделы Битрикса"
+          activeKey={kind}
+        >
+          {tabs.map(([id, title, Icon]) => (
+            <button
+              key={id}
+              aria-current={kind === id ? "page" : undefined}
+              className={kind === id ? "active" : ""}
+              onClick={() => setKind(id)}
+            >
+              <Icon size={17} />
+              {title}
+            </button>
+          ))}
+        </AnimatedTabs>
+        <button className="button communication-refresh" onClick={() => {
+          setRefresh((n) => n + 1);
+          if (kind === "chats") dialogs.recent.retry();
+        }}>
           <RefreshCw size={16} />
           Обновить
         </button>
-      </div>
-      <AnimatedTabs
-        className="bx-tabs"
-        label="Разделы Битрикса"
-        activeKey={kind}
-      >
-        {tabs.map(([id, title, Icon]) => (
-          <button
-            key={id}
-            aria-current={kind === id ? "page" : undefined}
-            className={kind === id ? "active" : ""}
-            onClick={() => setKind(id)}
-          >
-            <Icon size={17} />
-            {title}
-          </button>
-        ))}
-      </AnimatedTabs>
+      </header>
       {state.settings.demo ? (
         <Empty
           title="Рабочие данные в деморежиме скрыты"
