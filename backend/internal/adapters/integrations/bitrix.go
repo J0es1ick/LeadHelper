@@ -215,7 +215,10 @@ func (b *Bitrix) Browse(ctx context.Context, q domain.RemoteQuery) (domain.Remot
 			names[str(u["id"])] = str(u["name"])
 			avatars[str(u["id"])] = b.avatarURL(u["avatar"], u["avatar_hr"])
 		}
-		seen := map[string]bool{}
+		// An unread backlog can exceed LIMIT. Select the page by message ID
+		// before expanding files, cards, references and replies.
+		byID := make(map[int64]map[string]any, len(res.Messages))
+		ids := make([]int64, 0, len(res.Messages))
 		for _, m := range res.Messages {
 			if q.Kind == "message" && str(m["id"]) != q.Cursor {
 				continue
@@ -225,10 +228,15 @@ func (b *Bitrix) Browse(ctx context.Context, q domain.RemoteQuery) (domain.Remot
 			if err != nil || n < 1 || n >= 1<<53 {
 				return out, errors.New("Битрикс24 вернул сообщение без корректного идентификатора")
 			}
-			if (before > 0 && n >= before) || seen[id] {
+			if (before > 0 && n >= before) || byID[n] != nil {
 				continue
 			}
-			seen[id] = true
+			byID[n] = m
+			ids = append(ids, n)
+		}
+		sort.Slice(ids, func(i, j int) bool { return ids[i] > ids[j] })
+		for _, id := range ids[:min(50, len(ids))] {
+			m := byID[id]
 			author := names[str(m["author_id"])]
 			if author == "" {
 				author = "Участник " + str(m["author_id"])
@@ -249,17 +257,6 @@ func (b *Bitrix) Browse(ctx context.Context, q domain.RemoteQuery) (domain.Remot
 				out.Items[len(out.Items)-1].Forwarded = true
 				out.Items[len(out.Items)-1].ForwardAuthor = names[str(forward["userId"])]
 			}
-		}
-		// History boundaries use message IDs, not timestamps (imported messages
-		// and equal dates can otherwise skip records after truncation).
-		sort.Slice(out.Items, func(i, j int) bool {
-			a, _ := strconv.ParseInt(out.Items[i].ID, 10, 64)
-			b, _ := strconv.ParseInt(out.Items[j].ID, 10, 64)
-			return a > b
-		})
-		// Bitrix may exceed LIMIT to include unread messages. Keep response bounded.
-		if len(out.Items) > 50 {
-			out.Items = out.Items[:50]
 		}
 		if q.Kind == "messages" && len(out.Items) > 0 {
 			// Only an empty response confirms the end; short pages can still
