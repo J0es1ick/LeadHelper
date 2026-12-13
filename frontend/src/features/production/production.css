@@ -1,0 +1,2052 @@
+.mes,
+.mes-modal {
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+  --mes-gap: 20px;
+  --mes-pad: 22px;
+}
+
+.mes a:focus-visible,
+.mes button:focus-visible,
+.mes-modal button:focus-visible {
+  outline: 2px solid var(--accent);
+}
+.mes .app-body {
+  min-width: 0;
+}
+.mes .sidebar .nav-item {
+  display: flex;
+  align-items: center;
+  text-decoration: none;
+}
+.mes .sidebar .mes-return {
+  color: var(--muted);
+}
+.mes .sidebar .brand-name {
+  font-size: 19px;
+}
+.mes .topbar {
+  justify-content: space-between;
+}
+.mes .topbar .breadcrumb {
+  flex: 0 1 auto;
+}
+.mes .workspace-tabs {
+  margin-inline: auto;
+}
+.mes-home,
+.mes-row,
+.mes-panel-head,
+.mes-panel-head a,
+.mes-schedule-links,
+.mes-actions,
+.mes-count,
+.mes-tools,
+.mes-search,
+.mes-confirm,
+.mes-heading-actions,
+.mes-catalog-tools,
+.mes-source-form,
+.mes-product-info,
+.mes-reference .mes-row > div {
+  display: flex;
+  align-items: center;
+}
+.mes-home {
+  gap: 7px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 550;
+  white-space: nowrap;
+}
+.mes-icon,
+.mes-direction,
+.mes-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.mes-icon:hover,
+.mes-btn:hover,
+.mes-feed button:hover,
+.mes-events button:enabled:hover,
+.mes-related button:hover,
+.mes-setup button:hover {
+  background: var(--surface-soft);
+}
+.mes-home:hover,
+.mes-link:hover {
+  color: var(--accent-strong);
+}
+.mes-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--success-text);
+  flex-shrink: 0;
+}
+.mes-dot.remove {
+  background: var(--danger-text);
+}
+.mes-dot.edit {
+  background: var(--info-text);
+}
+.mes .mes-content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--mes-gap);
+  align-content: start;
+}
+.mes .mes-heading {
+  margin-bottom: 2px;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.mes .mes-heading h1 {
+  margin-bottom: 0;
+}
+.mes .mes-heading .eyebrow {
+  margin-bottom: 9px;
+}
+.mes-heading-actions {
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.mes-row,
+.mes-panel-head {
+  justify-content: space-between;
+  gap: 12px;
+}
+.mes-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  color: var(--muted);
+  padding: 0;
+}
+.mes-btn {
+  gap: 7px;
+  border: 1px solid var(--line);
+  padding: 9px 15px;
+  min-height: 38px;
+  border-radius: 24px;
+  font-size: 13px;
+  font-weight: 550;
+  line-height: 1.4;
+  background: var(--surface);
+  color: var(--text);
+}
+.mes-btn.primary {
+  color: white;
+  background: linear-gradient(115deg, var(--accent-base), var(--accent-deep));
+  box-shadow: 0 4px 12px var(--accent-shadow);
+  border-color: transparent;
+}
+.mes-btn.primary:hover {
+  background: var(--accent-hover);
+}
+.mes-btn.soft {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  border-color: transparent;
+}
+.mes-btn.soft:hover {
+  border-color: var(--accent);
+}
+.mes-btn.danger {
+  margin-right: auto;
+  border-color: transparent;
+  color: var(--danger-text);
+}
+.mes-btn.danger:hover {
+  background: var(--danger-bg);
+}
+.mes-btn.remove {
+  color: white;
+  background: #ad3538;
+}
+.mes-btn:disabled {
+  cursor: not-allowed;
+}
+.mes-panel,
+.mes-metric {
+  background: var(--card-glass);
+  border: 1px solid var(--glass-edge);
+  border-radius: 24px;
+  box-shadow: var(--card-shadow);
+  min-width: 0;
+  overflow: hidden;
+}
+.mes-metrics,
+.mes-grid {
+  display: grid;
+  gap: var(--mes-gap);
+  min-width: 0;
+}
+.mes-metrics {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.mes-grid {
+  grid-template-columns: minmax(0, 1.55fr) minmax(320px, 1fr);
+  align-items: start;
+}
+.mes-metric {
+  padding: 18px var(--mes-pad);
+  display: grid;
+  gap: 6px;
+  transition: border-color 0.15s;
+}
+.mes-metric:hover {
+  border-color: var(--accent);
+}
+.mes-metric > span {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  font-size: 13px;
+  letter-spacing: -0.2px;
+  font-weight: 520;
+  color: var(--muted);
+}
+.mes-metric svg {
+  width: 31px;
+  height: 31px;
+  border-radius: 9px;
+  padding: 6px;
+}
+.mes-metric.blue svg,
+.mes-badge.active,
+.mes-badge.sent,
+.mes-direction.out {
+  color: var(--info-text);
+  background: var(--info-bg);
+}
+.mes-metric.green svg,
+.mes-badge.done,
+.mes-badge.delivered,
+.mes-badge.received,
+.mes-direction.in {
+  color: var(--success-text);
+  background: var(--success-bg);
+}
+.mes-metric.amber svg,
+.mes-badge.expected {
+  color: var(--warning-text);
+  background: var(--warning-bg);
+}
+.mes-metric.violet svg {
+  color: var(--purple-text);
+  background: var(--purple-bg);
+}
+.mes-metric strong {
+  font-size: 31px;
+  line-height: 1.2;
+  font-weight: 610;
+  letter-spacing: -1px;
+}
+.mes small,
+.mes-modal small,
+.mes-muted,
+.mes-empty p,
+.mes-lines p {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 420;
+  line-height: 1.55;
+}
+.mes-muted {
+  padding: 16px var(--mes-pad) 24px;
+}
+.mes-panel-head {
+  padding: 18px var(--mes-pad);
+  border-bottom: 1px solid var(--line);
+  min-height: 62px;
+}
+.mes-panel-head h2,
+.mes-setup h2 {
+  font-size: 16px;
+  font-weight: 610;
+  letter-spacing: -0.4px;
+}
+.mes-panel-head a,
+.mes-feed button.mes-purchase {
+  color: var(--accent-strong);
+  font-size: 12px;
+  font-weight: 550;
+  gap: 5px;
+}
+.mes-schedule-links {
+  gap: 14px;
+}
+.mes-feed button,
+.mes-events button,
+.mes-related button,
+.mes-setup button {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  width: 100%;
+  padding: 16px var(--mes-pad);
+  font-size: 13px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.mes-feed button + button,
+.mes-events button + button,
+.mes-related button + button {
+  border-top: 1px solid var(--line);
+}
+.mes-feed button > span:not(.mes-direction),
+.mes-events button > span:not(.mes-dot) {
+  min-width: 0;
+}
+.mes-feed strong,
+.mes-events strong,
+.mes-setup strong {
+  display: block;
+  font-weight: 560;
+}
+.mes-feed small,
+.mes-events small,
+.mes-setup small {
+  margin-top: 3px;
+}
+.mes-feed .mes-right,
+.mes-events time,
+.mes-related button svg,
+.mes-setup button > svg:last-child {
+  margin-left: auto;
+  text-align: right;
+  flex-shrink: 0;
+}
+.mes-direction {
+  height: 34px;
+  width: 34px;
+  border-radius: 10px;
+}
+.mes-feed button > svg,
+.mes-related button > svg,
+.mes-events time {
+  color: var(--subtle);
+}
+.mes-feed button.mes-purchase {
+  justify-content: space-between;
+}
+.mes-events button:disabled {
+  cursor: default;
+  opacity: 1;
+}
+.mes-events time {
+  font-size: 11px;
+  max-width: 100px;
+}
+.mes-short {
+  color: var(--warning-text);
+  font-weight: 600;
+}
+.mes-setup {
+  padding: var(--mes-pad);
+}
+.mes-setup > div {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 15px;
+  margin-top: 18px;
+}
+.mes-setup button {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 14px;
+}
+.mes-setup button > svg:first-child {
+  color: var(--accent-strong);
+}
+.mes-setup button > svg:last-child {
+  color: var(--subtle);
+}
+.mes-tools {
+  padding: 17px var(--mes-pad);
+  gap: 12px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.mes-search {
+  flex-direction: row;
+  font-weight: 450;
+  flex: 1;
+  max-width: 420px;
+  min-width: 160px;
+  padding: 0 12px;
+  gap: 9px;
+  color: var(--muted);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.mes-search input {
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+  background: none;
+  min-height: 38px;
+  font-size: 13px;
+  width: 100%;
+  min-width: 0;
+}
+.mes-search > svg {
+  flex-shrink: 0;
+}
+.mes-search input:focus {
+  box-shadow: none;
+  outline: 0;
+}
+.mes-search:focus-within {
+  border-color: var(--accent);
+}
+.mes-search button {
+  display: flex;
+  padding: 3px;
+}
+.mes-scroll {
+  overflow: auto;
+  max-width: 100%;
+}
+.mes-table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 13px;
+  text-align: left;
+}
+.mes-table th,
+.mes-table td {
+  padding: 15px 11px;
+  border-bottom: 1px solid var(--line);
+  line-height: 1.5;
+  text-align: left;
+  vertical-align: middle;
+  white-space: nowrap;
+  max-width: 310px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mes-table th {
+  color: var(--muted);
+  padding-block: 11px;
+  background: var(--surface-soft);
+  font-weight: 520;
+  font-size: 12px;
+}
+.mes-table :is(td, th):first-child {
+  padding-left: var(--mes-pad);
+}
+.mes-table :is(td, th):last-child {
+  padding-right: var(--mes-pad);
+}
+.mes-table:not(.mini) td:last-child {
+  color: var(--subtle);
+  width: 38px;
+}
+.mes-table td:first-child {
+  min-width: 128px;
+  max-width: 360px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.mes-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+.mes-table:not(.mini) tbody tr {
+  cursor: pointer;
+}
+.mes-table tbody tr:hover {
+  background: var(--surface-soft);
+}
+.mes-table small {
+  margin-top: 3px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.mes-link {
+  font-weight: 590;
+  font-size: 13px;
+  display: block;
+  text-align: left;
+  padding: 0;
+  overflow-wrap: anywhere;
+}
+.mes-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  background: var(--surface-hover);
+  padding: 4px 9px;
+  border-radius: 7px;
+  font-size: 11px;
+  font-weight: 550;
+  white-space: nowrap;
+}
+.mes-progress {
+  min-width: 72px;
+  display: grid;
+  gap: 5px;
+  font-size: 12px;
+}
+.mes-progress progress {
+  width: 100%;
+  max-width: 120px;
+  height: 5px;
+  border: none;
+  border-radius: 5px;
+  overflow: hidden;
+  background: var(--surface-hover);
+  accent-color: var(--accent);
+}
+.mes-progress progress::-webkit-progress-bar {
+  background: var(--surface-hover);
+}
+.mes-progress progress::-webkit-progress-value {
+  background: var(--accent);
+  border-radius: 5px;
+}
+.mes-empty {
+  display: flex;
+  align-items: center;
+  text-align: center;
+  flex-direction: column;
+  gap: 10px;
+  padding: 54px 24px 70px;
+}
+.mes-empty h3 {
+  font-size: 17px;
+  font-weight: 580;
+}
+.mes-empty > svg {
+  color: var(--subtle);
+}
+.mes-empty .mes-btn {
+  margin-top: 8px;
+}
+.mes-alert,
+.mes-confirm {
+  font-size: 13px;
+  line-height: 1.6;
+  border-radius: 10px;
+  background: var(--danger-bg);
+  color: var(--danger-text);
+  padding: 14px 18px;
+  gap: 10px;
+  overflow-wrap: anywhere;
+}
+.mes-alert button {
+  text-decoration: underline;
+  font-weight: 550;
+}
+.modal.mes-modal {
+  max-width: min(720px, 100%);
+  width: 720px;
+}
+.modal.mes-modal {
+  scroll-padding: 95px 0;
+}
+.modal.mes-modal .modal-header {
+  background: var(--surface);
+  z-index: 5;
+}
+.mes-modal .modal-header h2 {
+  overflow-wrap: anywhere;
+}
+.mes-modal .mes-alert,
+.mes-modal .mes-confirm {
+  margin: 18px var(--mes-pad);
+}
+.mes-fields,
+.mes-detail {
+  min-width: 0;
+  padding: var(--mes-pad);
+  border: 0;
+  margin: 0;
+}
+.mes-fields:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.mes-modal label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 540;
+  min-width: 0;
+}
+.mes-modal :is(input, textarea, select),
+.mes-tools select {
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 420;
+  border: 1px solid var(--line-strong);
+  padding: 9px 11px;
+  border-radius: 9px;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 40px;
+  font-size: 13px;
+  line-height: 1.55;
+}
+.mes-tools select {
+  max-width: min(280px, 100%);
+}
+.mes-modal textarea {
+  resize: vertical;
+}
+.mes-modal :is(input, select):disabled {
+  background: var(--surface-soft);
+}
+.mes-modal :is(input, textarea, select):focus {
+  outline: 2px solid var(--focus-ring);
+  border-color: var(--accent);
+}
+.mes-span {
+  grid-column: 1/-1;
+}
+.mes-info,
+.mes-instruction,
+.mes-note {
+  background: var(--surface-soft);
+  border-radius: 10px;
+  padding: 14px 16px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  line-height: 1.65;
+}
+.mes-info div {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 18px;
+  margin-top: 5px;
+  color: var(--muted);
+}
+.mes-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 100px 40px 32px;
+  align-items: center;
+  gap: 10px;
+  margin-top: 9px;
+}
+.mes-line span {
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.mes .toast {
+  pointer-events: none;
+  top: auto;
+  bottom: 24px;
+}
+.mes-steps {
+  display: grid;
+  gap: 9px;
+}
+.mes-modal .mes-steps :is(label, div) {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  font-weight: 450;
+  overflow-wrap: anywhere;
+}
+.mes-modal .mes-steps input[type="checkbox"] {
+  min-height: 0;
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+  accent-color: var(--accent);
+}
+.mes-actions {
+  position: sticky;
+  bottom: 0;
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+  padding: 15px var(--mes-pad);
+  gap: 10px;
+  justify-content: flex-end;
+  z-index: 2;
+  flex-wrap: wrap;
+}
+.mes-detail {
+  display: grid;
+  gap: 18px;
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
+}
+.mes-detail .mes-btn {
+  justify-self: start;
+}
+.mes-facts {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 15px;
+}
+.mes-facts dt {
+  color: var(--muted);
+  font-size: 12px;
+}
+.mes-facts dd {
+  margin: 3px 0 0;
+  font-weight: 530;
+  white-space: pre-line;
+}
+.mes-modal label.mes-count {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+}
+.mes-count input {
+  width: 80px;
+}
+.mes-detail .mes-scroll {
+  margin-top: 12px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+}
+.mes-related button {
+  padding: 12px 0;
+  font-weight: 520;
+  text-align: left;
+}
+.mes-related h3 {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 10px;
+}
+@media (max-width: 1280px) {
+  .mes {
+    --mes-gap: 15px;
+    --mes-pad: 17px;
+  }
+
+  .mes-grid {
+    grid-template-columns: minmax(0, 1.6fr) minmax(300px, 1fr);
+  }
+
+  .mes-table :is(td, th) {
+    padding-inline: 8px;
+  }
+}
+.mes-summary-panels {
+  grid-template-columns: minmax(0, 1.18fr) minmax(390px, 1fr);
+  align-items: stretch;
+}
+.mes-summary-panels .mes-panel-head {
+  min-height: 58px;
+  padding-block: 12px;
+}
+.mes-summary-panels select {
+  font: inherit;
+  font-size: 12px;
+  max-width: 45%;
+  padding: 7px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+.mes-output-summary,
+.mes-legend,
+.mes-inline-actions,
+.mes-trace-lines {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.mes-output-summary {
+  gap: 6px 25px;
+  font-size: 13px;
+  color: var(--muted);
+  padding: 9px var(--mes-pad);
+}
+.mes-output-summary strong {
+  margin-right: 4px;
+  font-size: 24px;
+  font-weight: 600;
+  color: var(--text);
+}
+.mes-output-summary span:first-child strong,
+.mes-output strong {
+  color: var(--accent-strong);
+}
+.mes-output {
+  font-size: 13px;
+  max-height: 285px;
+  overflow: auto;
+}
+.mes-output > * {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) repeat(3, minmax(78px, 0.39fr));
+  align-items: center;
+  text-align: right;
+  gap: 8px;
+  width: 100%;
+  padding: 11px var(--mes-pad);
+  border-top: 1px solid var(--line);
+}
+.mes-output > div {
+  font-size: 12px;
+  color: var(--muted);
+  background: var(--surface-soft);
+  padding-block: 7px;
+  position: sticky;
+  top: 0;
+}
+.mes-output > * > :first-child {
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.mes-output button:hover,
+.mes-load button:hover,
+.mes-parts-search button:hover {
+  background: var(--surface-soft);
+}
+.mes-period-note,
+.mes-missing-spec {
+  padding: 9px var(--mes-pad);
+}
+.mes-missing-spec {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+  font-size: 13px;
+  color: var(--warning-text);
+  background: var(--warning-bg);
+  width: 100%;
+}
+.mes-load {
+  --in-progress: var(--accent);
+  --upcoming: color-mix(in srgb, var(--accent) 45%, var(--surface));
+  --paused: #db942b;
+  padding: 0 var(--mes-pad) 8px;
+}
+.mes-legend {
+  column-gap: 18px;
+  font-size: 12px;
+  color: var(--muted);
+  padding: 13px 0 9px;
+}
+.mes-legend span:before {
+  content: "";
+  display: inline-block;
+  margin-right: 6px;
+  height: 8px;
+  width: 8px;
+  border-radius: 50%;
+}
+.mes-legend span:first-child:before,
+.mes-load-bar i:first-child {
+  background: var(--in-progress);
+}
+.mes-legend span:nth-child(2):before,
+.mes-load-bar i:nth-child(2) {
+  background: var(--upcoming);
+}
+.mes-legend span:last-child:before,
+.mes-load-bar i:last-child {
+  background: var(--paused);
+}
+.mes-load button {
+  display: grid;
+  width: 100%;
+  grid-template-columns: 65px minmax(0, 1fr) minmax(145px, 36%) 14px;
+  align-items: center;
+  text-align: left;
+  gap: 10px;
+  min-height: 39px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+.mes-load-bar {
+  display: flex;
+  gap: 0;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--line);
+  overflow: hidden;
+}
+.mes-load svg {
+  color: var(--muted);
+}
+.mes-load .mes-short {
+  color: var(--warning-text);
+}
+.mes-assignees {
+  scroll-margin: 80px 0 90px;
+}
+.mes-operation {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+  border-radius: 16px;
+  background: var(--surface-soft);
+  border: 1px solid var(--line);
+  padding: 15px;
+}
+.mes-operation fieldset {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  border: 0;
+}
+.mes-operation .mes-scroll {
+  margin: 0;
+  max-height: 330px;
+  overflow: auto;
+  background: var(--surface);
+}
+.mes-operation .mes-table :is(td, th) {
+  padding-block: 8px;
+}
+.mes-operation .mes-inline-actions {
+  justify-content: flex-end;
+}
+.mes-new-total {
+  align-self: end;
+  padding-bottom: 10px;
+  font-weight: 550;
+}
+.mes-trace summary {
+  font-weight: 550;
+  cursor: pointer;
+  color: var(--accent-strong);
+}
+.mes-trace > div {
+  border-top: 1px solid var(--line);
+  margin-top: 12px;
+  padding: 12px 0 0;
+}
+.mes-trace-lines {
+  margin-top: 6px;
+  font-size: 12px;
+  gap: 5px 16px;
+}
+.mes-parts-search {
+  margin-top: 10px;
+}
+.mes-parts-search input {
+  width: 100%;
+}
+.mes-parts-search button {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 13px;
+  border-bottom: 1px solid var(--line);
+  padding: 9px;
+  width: 100%;
+}
+.mes-parts-search button span:last-child {
+  flex-shrink: 0;
+  color: var(--accent-strong);
+}
+.mes-parts-search button span:first-child {
+  overflow-wrap: anywhere;
+}
+.mes-parts-search button svg {
+  vertical-align: middle;
+}
+@media (max-width: 1100px) {
+  .mes-summary-panels {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 620px) {
+  .mes-output-summary {
+    gap: 4px 12px;
+    font-size: 12px;
+  }
+  .mes-output-summary strong {
+    font-size: 20px;
+  }
+  .mes-output > * {
+    grid-template-columns: minmax(0, 1fr) 46px 55px 58px;
+    gap: 4px;
+    padding-inline: 12px;
+    font-size: 12px;
+  }
+  .mes-output > div {
+    font-size: 10px;
+  }
+  .mes-load button {
+    grid-template-columns: 59px minmax(0, 1fr) minmax(110px, 48%) 14px;
+    gap: 6px;
+    font-size: 12px;
+  }
+  .mes-load .mes-right {
+    font-size: 11px;
+  }
+  .mes-load button {
+    min-height: 48px;
+  }
+  .mes-legend {
+    column-gap: 12px;
+  }
+  .mes-operation fieldset {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mes-operation {
+    padding: 10px;
+  }
+}
+.mes-metrics.mes-task-counts {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.mes-task-counts .mes-metric {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  text-align: left;
+}
+.mes-task-counts .mes-metric[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.mes-badge.paused {
+  background: var(--warning-bg);
+  color: var(--warning-text);
+}
+.mes-badge.finished {
+  background: var(--success-bg);
+  color: var(--success-text);
+}
+.mes-task-filters {
+  gap: 10px;
+}
+.mes-task-filters select {
+  flex: 1;
+  min-width: 132px;
+  max-width: 210px;
+}
+.mes-task-filters .mes-search {
+  flex: 1.75;
+  min-width: 164px;
+}
+.mes-task-filters .mes-link {
+  padding: 7px;
+}
+.mes-line-picker,
+.mes-work-actions,
+.mes-files .mes-row > div {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.mes-panel > .mes-line-picker {
+  padding: 0 var(--mes-pad) 16px;
+}
+.mes-line-picker button {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 510;
+  color: var(--muted);
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+}
+.mes-line-picker button:hover {
+  color: var(--accent-strong);
+  background: var(--accent-soft);
+}
+.mes-line-picker button[aria-pressed="true"] {
+  background: linear-gradient(115deg, var(--accent-base), var(--accent-deep));
+  color: white;
+  border-color: transparent;
+  box-shadow: 0 3px 8px var(--accent-shadow);
+}
+.mes-line-picker button small {
+  color: inherit;
+  opacity: 0.85;
+}
+.mes-assignment {
+  display: grid;
+  grid-template-columns: minmax(112px, 26%) minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+  padding: 7px 0;
+}
+.mes-assignment + .mes-assignment {
+  border-top: 1px solid var(--line);
+}
+.mes-assignment > label,
+.mes-candidates label {
+  cursor: pointer;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  min-height: 38px;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 510;
+}
+.mes-assignment > label:has(input:checked) {
+  color: var(--accent-strong);
+}
+.mes-assignment > label:has(input:disabled) {
+  cursor: default;
+  color: var(--muted);
+}
+.mes-assignment > small {
+  align-self: center;
+  overflow-wrap: anywhere;
+}
+.mes-enable-line {
+  color: var(--muted);
+  justify-self: start;
+  align-self: center;
+  text-align: left;
+  font-size: 12px;
+  padding: 7px 10px;
+}
+.mes-enable-line:hover {
+  color: var(--accent-strong);
+}
+.mes-task-people {
+  display: grid;
+  gap: 8px;
+}
+.mes-assignees {
+  border-radius: 11px;
+  border: 1px solid var(--line-strong);
+  min-width: 0;
+  background: var(--surface);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.mes-assignees[open] {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--focus-ring);
+}
+.mes-assignees summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 11px;
+  cursor: pointer;
+  min-height: 38px;
+  list-style: none;
+  color: var(--text);
+}
+.mes-assignees summary::-webkit-details-marker {
+  display: none;
+}
+.mes-assignees summary svg,
+.mes-selected svg {
+  flex-shrink: 0;
+  color: var(--accent-strong);
+}
+.mes-assignees summary svg:last-child {
+  margin-left: auto;
+  color: var(--muted);
+}
+.mes-assignees[open] summary svg:last-child {
+  transform: rotate(180deg);
+}
+.mes-picker {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  padding: 10px;
+  border-top: 1px solid var(--line);
+}
+.mes-picker-search {
+  position: relative;
+}
+.mes-picker-search svg {
+  position: absolute;
+  left: 11px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted);
+}
+.mes-modal .mes-picker-search input {
+  width: 100%;
+  padding-left: 33px;
+  min-height: 35px;
+  background: var(--surface-soft);
+}
+.mes-selected,
+.mes-picker-footer {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.mes-selected button {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  border-radius: 20px;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  padding: 5px 9px;
+  font-size: 12px;
+  font-weight: 530;
+  max-width: 100%;
+}
+.mes-candidates {
+  max-height: 180px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.mes-candidates label {
+  padding: 7px;
+  border-radius: 8px;
+}
+.mes-candidates label:hover {
+  background: var(--surface-soft);
+}
+.mes-candidates label:has(input:checked) {
+  background: var(--accent-soft);
+}
+.mes-candidates small {
+  display: block;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 420;
+}
+.mes-candidates > .mes-link {
+  padding: 8px;
+  text-align: left;
+}
+.mes-picker-footer {
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+  gap: 8px 13px;
+}
+.mes-picker-footer .mes-link {
+  font-size: 12px;
+  color: var(--muted);
+}
+.mes-picker-footer .mes-link:hover,
+.mes-picker-footer .mes-link[aria-pressed="true"] {
+  color: var(--accent-strong);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.mes-picker-footer .mes-btn {
+  margin-left: auto;
+  min-height: 32px;
+  padding: 6px 12px;
+  font-size: 12px;
+}
+.mes-modal .mes-assignment input[type="checkbox"],
+.mes-modal .mes-candidates input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  min-height: 0;
+  flex-shrink: 0;
+  accent-color: var(--accent);
+}
+@media (max-width: 620px) {
+  .mes-assignment {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 3px 8px;
+  }
+  .mes-assignment > .mes-assignees,
+  .mes-assignment > small {
+    grid-column: 1/-1;
+  }
+  .mes-assignment > .mes-assignees {
+    margin-bottom: 5px;
+  }
+  .mes-assignment > label {
+    min-height: 34px;
+  }
+  .mes-candidates {
+    max-height: 155px;
+  }
+}
+.mes-generate,
+.mes-files,
+.mes-project-docs {
+  display: grid;
+  min-width: 0;
+  gap: 10px;
+}
+.mes-generate,
+.mes-files {
+  border-block: 1px solid var(--line);
+  padding-block: 15px;
+}
+.mes-generate small,
+.mes-files small,
+.mes-project-docs small,
+.mes-crew-summary,
+.mes-person small {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 430;
+  display: block;
+}
+.mes-crew-summary {
+  padding: 0 var(--mes-pad) 14px;
+  line-height: 1.7;
+}
+.mes-work {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(312px, 1fr);
+  align-items: start;
+  gap: var(--mes-gap);
+}
+.mes-ticket-list {
+  max-height: max(375px, calc(100dvh - 438px));
+  overflow: auto;
+}
+.mes-ticket {
+  display: grid;
+  width: 100%;
+  text-align: left;
+  gap: 10px;
+  padding: 17px var(--mes-pad);
+  border-left: 4px solid transparent;
+  overflow-wrap: anywhere;
+}
+.mes-ticket + .mes-ticket,
+.mes-person {
+  border-top: 1px solid var(--line);
+}
+.mes-ticket:hover,
+.mes-person:hover {
+  background: var(--surface-soft);
+}
+.mes-ticket[aria-pressed="true"] {
+  background: var(--accent-soft);
+  border-left-color: var(--accent);
+}
+.mes-ticket > span,
+.mes-ticket time,
+.mes-ticket-detail > .mes-link,
+.mes-project-docs summary,
+.mes-media a,
+.mes-media figcaption {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.mes-ticket > span {
+  font-size: 12px;
+  color: var(--muted);
+  justify-content: space-between;
+}
+.mes-ticket > span:nth-child(2) {
+  justify-content: start;
+  flex-wrap: wrap;
+}
+.mes-ticket b {
+  color: var(--accent-strong);
+  font-weight: 550;
+}
+.mes-ticket strong {
+  font-size: 15px;
+  letter-spacing: -0.3px;
+  font-weight: 590;
+  color: var(--text);
+}
+.mes-ticket time,
+.mes-ticket .mes-badge {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.mes-ticket-detail {
+  display: grid;
+  gap: 14px;
+  padding: var(--mes-pad);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.mes-ticket-detail h2 {
+  font-size: 20px;
+  letter-spacing: -0.6px;
+  line-height: 1.25;
+  font-weight: 590;
+}
+.mes-ticket-detail p,
+.mes-ticket-detail dt {
+  color: var(--muted);
+}
+.mes-ticket-detail dl {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 10px;
+}
+.mes-ticket-detail dd {
+  text-align: right;
+  margin: 0;
+  font-weight: 520;
+}
+.mes-work-actions {
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+}
+.mes-person {
+  display: grid;
+  grid-template-columns: 40px 1.15fr 1fr auto auto;
+  gap: 15px;
+  align-items: center;
+  font-size: 13px;
+  padding: 16px var(--mes-pad);
+  overflow-wrap: anywhere;
+}
+.mes-person strong {
+  font-size: 14px;
+  font-weight: 550;
+}
+.mes-person small {
+  margin-top: 4px;
+}
+.mes-person a,
+.mes-project-docs a,
+.mes-media a {
+  color: var(--accent-strong);
+  font-weight: 530;
+}
+.mes-project-docs > div:not(.mes-row) {
+  border-top: 1px solid var(--line);
+  padding-top: 9px;
+}
+.mes-project-docs a,
+.mes-project-docs summary {
+  font-size: 13px;
+}
+.mes-project-docs .mes-link {
+  display: block;
+  font-size: 12px;
+  margin-top: 3px;
+  color: var(--muted);
+}
+.mes-project-docs summary {
+  margin-top: 4px;
+  color: var(--muted);
+  cursor: pointer;
+}
+.mes-project-docs details a {
+  display: block;
+  font-weight: 440;
+  margin: 5px 0 0 18px;
+}
+.mes-project-docs a:hover,
+.mes-person a:hover,
+.mes-media a:hover {
+  text-decoration: underline;
+}
+.mes-media {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+  gap: 10px;
+  min-width: 0;
+}
+.mes-media:empty {
+  display: none;
+}
+.mes-media figure {
+  margin: 0;
+  overflow: hidden;
+  background: var(--surface-soft);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+.mes-media img,
+.mes-media video {
+  display: block;
+  width: 100%;
+  height: 155px;
+  object-fit: contain;
+  background: var(--surface-soft);
+}
+.mes-media figcaption {
+  justify-content: space-between;
+  padding: 8px 11px;
+  font-size: 12px;
+  min-height: 41px;
+}
+.mes-media a {
+  min-width: 0;
+}
+.mes-media a svg {
+  flex-shrink: 0;
+}
+.mes-media a span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mes-modal .mes-files input[hidden] {
+  display: none;
+}
+.mes-modal .mes-actions {
+  flex-wrap: wrap;
+}
+@media (max-width: 1120px) {
+  .mes-task-filters .mes-search {
+    flex-basis: 100%;
+    max-width: none;
+  }
+  .mes-task-filters select {
+    max-width: none;
+  }
+  .mes-person {
+    grid-template-columns: 39px minmax(0, 1fr) auto;
+    gap: 9px;
+  }
+  .mes-person > span:nth-child(3) {
+    grid-column: 2/3;
+  }
+  .mes-person > a {
+    grid-column: 3;
+    grid-row: 1;
+  }
+  .mes-person button {
+    grid-column: 3;
+    grid-row: 2;
+  }
+}
+@media (max-width: 860px) {
+  .mes-work {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mes-ticket-detail {
+    display: none;
+  }
+  .mes-ticket-list {
+    max-height: none;
+  }
+  .mes-ticket[aria-pressed="true"] {
+    background: transparent;
+    border-color: transparent;
+  }
+  .mes-task-counts .mes-metric {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: start;
+    padding: 13px;
+  }
+  .mes-task-counts .mes-metric span {
+    font-size: 12px;
+    line-height: 1.25;
+  }
+  .mes-task-counts .mes-metric svg {
+    display: none;
+  }
+  .mes-task-counts .mes-metric strong {
+    font-size: 22px;
+  }
+  .mes-line-picker button {
+    flex: 1 0 28%;
+    font-size: 12px;
+    padding: 7px;
+    gap: 4px;
+    white-space: nowrap;
+  }
+  .mes-task-filters select {
+    font-size: 12px;
+    min-width: 118px;
+  }
+  .mes-person {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+  }
+  .mes-person > .mes-product-mark {
+    display: none;
+  }
+  .mes-person > span:nth-child(3) {
+    grid-column: 1;
+  }
+  .mes-person > a,
+  .mes-person button {
+    grid-column: 2;
+  }
+  .mes-person button {
+    font-size: 12px;
+  }
+  .mes-task-counts {
+    gap: 8px;
+  }
+}
+@media (max-width: 1100px) {
+  .mes-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mes-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .mes-setup > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 620px) {
+  .mes,
+  .mes-modal {
+    --mes-pad: 14px;
+    --mes-gap: 12px;
+  }
+  .mes-content {
+    padding: 21px 12px 32px;
+  }
+  .mes-heading {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    padding: 0 2px;
+  }
+  .mes-heading h1 {
+    font-size: 23px;
+  }
+  .mes-heading .mes-btn {
+    padding: 8px 11px;
+  }
+  .mes-metric {
+    padding: 12px;
+  }
+  .mes-metric > span {
+    font-size: 12px;
+    gap: 6px;
+    line-height: 1.35;
+    min-height: 32px;
+  }
+  .mes-metric svg {
+    width: 25px;
+    height: 25px;
+    padding: 4px;
+  }
+  .mes-metric strong {
+    font-size: 26px;
+  }
+  .mes-panel-head h2 {
+    font-size: 15px;
+  }
+  .mes-panel-head {
+    flex-wrap: wrap;
+    padding-block: 15px;
+  }
+  .mes-tools {
+    gap: 9px;
+  }
+  .mes-tools select,
+  .mes-search {
+    width: 100%;
+    max-width: none;
+    flex-basis: 100%;
+  }
+  .mes-fields:not([hidden]) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mes-facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .mes-line {
+    gap: 5px;
+    grid-template-columns: minmax(0, 1fr) 68px 26px 30px;
+  }
+  .mes-modal .mes-line :is(input, select) {
+    padding-inline: 5px;
+  }
+  .mes-modal .mes-btn {
+    padding: 8px 10px;
+    font-size: 12px;
+  }
+  .mes-actions {
+    gap: 6px;
+  }
+  .mes-table.mini,
+  .mes-table.mini tbody {
+    display: block;
+  }
+  .mes-table.mini thead {
+    display: none;
+  }
+  .mes-table.mini tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+    padding: 12px;
+  }
+  .mes-table.mini tr + tr {
+    border-top: 1px solid var(--line);
+  }
+  .mes-table.mini tr td {
+    padding: 0;
+    border-bottom: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .mes-table.mini td:first-child {
+    grid-column: 1/-1;
+  }
+  .mes-table.mini td[data-field]::before {
+    display: block;
+    content: attr(data-field);
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 450;
+  }
+}
+.mes-catalog-tools {
+  gap: 12px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.mes-families {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  overflow: auto;
+  max-width: 100%;
+  padding: 5px;
+  border: 1px solid var(--glass-edge);
+  background: var(--card-glass);
+  border-radius: 30px;
+  box-shadow: var(--card-shadow);
+  scrollbar-width: none;
+}
+.mes-families button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  min-height: 38px;
+  border-radius: 22px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 530;
+  white-space: nowrap;
+  padding: 9px 15px;
+}
+.mes-families button[aria-current] {
+  color: white;
+}
+.mes-families button span {
+  font-size: 11px;
+  opacity: 0.82;
+}
+.mes-families .tab-glider {
+  background: linear-gradient(115deg, var(--accent-base), var(--accent-deep));
+  border-radius: 22px;
+}
+.mes-catalog-tools .mes-search {
+  background: var(--floating-glass);
+  border: 1px solid var(--glass-edge);
+  box-shadow: var(--card-shadow);
+  border-radius: 24px;
+  min-width: min(100%, 252px);
+  max-width: 322px;
+  padding: 3px 16px;
+}
+.mes-catalog-tools .mes-search:focus-within {
+  box-shadow: 0 0 0 3px var(--focus-ring);
+}
+.mes-product {
+  display: grid;
+  grid-template-columns:
+    minmax(210px, 2fr) minmax(78px, 0.54fr) minmax(110px, 0.9fr)
+    minmax(100px, 0.68fr) 18px;
+  padding: 15px var(--mes-pad);
+  align-items: center;
+  gap: 14px;
+  position: relative;
+  font-size: 13px;
+}
+.mes-product + .mes-product {
+  border-top: 1px solid var(--line);
+}
+.mes-product-head {
+  font-size: 11px;
+  letter-spacing: 0.55px;
+  text-transform: uppercase;
+  font-weight: 560;
+  color: var(--muted);
+  padding-block: 17px;
+}
+.mes-product:not(.mes-product-head):hover {
+  background: color-mix(in srgb, var(--accent-soft) 46%, transparent);
+}
+.mes-product-info {
+  gap: 13px;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.mes-product-info small {
+  margin-top: 3px;
+  font-size: 11px;
+  letter-spacing: 0.25px;
+}
+.mes-product-open {
+  font-weight: 600;
+  letter-spacing: -0.24px;
+  font-size: 14px;
+  text-align: left;
+  padding: 0;
+  overflow-wrap: anywhere;
+}
+.mes-product-open::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.mes-product-open:focus-visible::after {
+  outline: 2px solid var(--accent);
+  outline-offset: -3px;
+}
+.mes-product-mark {
+  width: 39px;
+  height: 39px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  border-radius: 14px;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+.mes-product-mark.gate {
+  color: var(--info-text);
+  background: var(--info-bg);
+}
+.mes-product-mark.visioner {
+  color: var(--warning-text);
+  background: var(--warning-bg);
+}
+.mes-product-mark.storage {
+  color: var(--success-text);
+  background: var(--success-bg);
+}
+.mes-product-mark.other {
+  color: var(--muted);
+  background: var(--surface-hover);
+}
+.mes-product-arrow,
+.mes-version {
+  color: var(--muted);
+}
+.mes-source,
+.mes-discovery a {
+  position: relative;
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  color: var(--accent-strong);
+  font-size: 12px;
+  font-weight: 540;
+}
+.mes-source:hover,
+.mes-discovery a:hover {
+  text-decoration: underline;
+}
+.mes-reference {
+  display: grid;
+  gap: 6px;
+}
+.mes-reference .mes-row {
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+.mes-reference .mes-row > div {
+  gap: 14px;
+}
+.mes-reference details,
+.mes-discovery {
+  border-radius: 13px;
+  background: var(--surface-soft);
+  padding: 11px 14px;
+  font-size: 13px;
+}
+.mes-reference summary,
+.mes-discovery summary {
+  cursor: pointer;
+  font-weight: 540;
+}
+.mes-reference p,
+.mes-discovery p {
+  font-size: 13px;
+  padding-block: 6px;
+  overflow-wrap: anywhere;
+}
+.mes-reference details p + p {
+  border-top: 1px solid var(--line);
+}
+.mes-import {
+  padding: var(--mes-pad);
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.mes-import > p {
+  font-size: 13px;
+  color: var(--muted);
+}
+.mes-source-form {
+  gap: 10px;
+}
+.mes-source-form input {
+  flex: 1;
+}
+.mes-discovery a {
+  display: flex;
+  margin-top: 8px;
+}
+.mes-discovery svg {
+  vertical-align: middle;
+  margin-right: 6px;
+}
+.mes-import-list {
+  gap: 0;
+  max-height: 44dvh;
+  overflow-y: auto;
+}
+.mes-import-list label {
+  border-bottom: 1px solid var(--line);
+  padding: 12px 4px;
+  cursor: pointer;
+}
+.mes-import-list label > small {
+  margin-left: auto;
+}
+.mes-import-list label:has(input:disabled) {
+  cursor: default;
+  color: var(--muted);
+}
+@media (max-width: 980px) {
+  .mes-catalog-tools .mes-search {
+    max-width: none;
+  }
+  .mes .topbar .mode-badge {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  .mes .topbar .mes-home {
+    display: inline-flex;
+  }
+  .mes .mes-heading .heading-flex {
+    gap: 8px;
+  }
+  .mes .mes-heading-actions {
+    gap: 7px;
+  }
+  .mes-heading-actions .button {
+    font-size: 12px;
+    min-height: 38px;
+    padding: 9px 12px;
+  }
+  .mes-families {
+    border-radius: 21px;
+    width: 100%;
+    flex-wrap: wrap;
+  }
+  .mes-families .tab-glider {
+    display: none;
+  }
+  .mes-families button[aria-current] {
+    background: linear-gradient(115deg, var(--accent-base), var(--accent-deep));
+  }
+  .mes-families button {
+    flex: 1 0 29%;
+    justify-content: center;
+    padding-inline: 6px;
+    min-height: 34px;
+    font-size: 12px;
+  }
+  .mes-product {
+    grid-template-columns: minmax(0, 1fr) max-content;
+    gap: 7px 12px;
+    padding: 14px 16px;
+  }
+  .mes-product-head,
+  .mes-product-arrow {
+    display: none;
+  }
+  .mes-product-info {
+    grid-column: 1/2;
+  }
+  .mes-product-parts {
+    margin-left: 52px;
+    font-size: 12px;
+  }
+  .mes-version,
+  .mes-product > span:last-of-type {
+    text-align: right;
+    font-size: 12px;
+  }
+  .mes-product .mes-badge {
+    padding: 2px 6px;
+    font-size: 10px;
+  }
+  .mes-panel,
+  .mes-metric {
+    border-radius: 19px;
+  }
+  .mes .mes-heading h1 {
+    font-size: 25px;
+  }
+}
+.mes-ticket-progress {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 6px 12px;
+  padding: 12px;
+  margin: 12px 0;
+  background: var(--surface-soft);
+  border-radius: 11px;
+}
+.mes-ticket-progress small {
+  grid-column: 1/-1;
+}
+.mes-ticket-progress label {
+  font-size: 12px;
+  color: var(--muted);
+}
+.mes-ticket-progress input {
+  display: block;
+  width: 100%;
+  border-radius: 8px;
+  padding: 7px 10px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--line-strong);
+  margin-top: 5px;
+  font: inherit;
+}
+.mes-detail:has(.mes-operation) + .mes-actions {
+  display: none;
+}
+.mes-operation {
+  scroll-margin-block: 90px;
+}
+.mes-modal .mes-operation-success {
+  width: 100%;
+  border-radius: 8px;
+  padding: 8px 12px;
+  color: var(--success-text);
+  background: var(--success-bg);
+}
+.mes-load .mes-right {
+  display: block;
+  text-align: right;
+}
+.mes-load .mes-right small {
+  font-size: 11px;
+}

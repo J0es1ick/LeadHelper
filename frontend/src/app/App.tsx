@@ -3,7 +3,7 @@ import { SearchExtras } from "../features/personal/SearchExtras";
 import { ActionCapture } from "../features/personal/ProjectActions";
 import { createPortal } from "react-dom";
 import { useNavigation } from "./navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import {
   LayoutDashboard,
   CalendarDays,
@@ -29,6 +29,7 @@ import {
   MessageCircle,
   BookOpen,
   FolderKanban,
+  Factory,
 } from "lucide-react";
 import { useStore, useData } from "./store";
 import { Dashboard } from "../features/dashboard/Dashboard";
@@ -56,10 +57,12 @@ import { UpdateNotice } from "./UpdateNotice";
 import { useDebounced, useTaskPage } from "../shared/taskPages";
 import { AnimatedTabs } from "../shared/AnimatedTabs";
 import { pageAllowed, workspaceAccess } from "../shared/access";
+const Production = lazy(() => import("../features/production/Production"));
 const nav = [
   { id: "dashboard", name: "Обзор", icon: LayoutDashboard },
   { id: "planner", name: "Мой план", icon: CalendarDays },
   { id: "projects", name: "Проекты", icon: FolderKanban },
+  { id: "production", name: "Производство", icon: Factory },
   { id: "backlog", name: "Бэклог и задачи", icon: Kanban },
   { id: "team", name: "Загрузка команды", icon: Users },
   { id: "mail", name: "Почта", icon: MailIcon },
@@ -70,6 +73,7 @@ const nav = [
 ];
 function pageFromLocation(): Page {
   const page = location.hash.slice(1);
+  if (page.startsWith("production/")) return "production";
   if (page === "inbox") {
     history.replaceState(
       null,
@@ -216,6 +220,7 @@ function Workspace() {
   }, []);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
+      if (pageFromLocation() === "production") return;
       if ((e.ctrlKey || e.metaKey) && e.key === "k") {
         e.preventDefault();
         setSidebar(false);
@@ -232,6 +237,7 @@ function Workspace() {
   }, []);
   const enabled = (p: string) =>
     ["dashboard", "integrations", "settings"].includes(p) ||
+    (p === "production" && state.settings.modules.production !== false) ||
     (state.settings.modules[p] && pageAllowed(state, p));
   const valid =
     [
@@ -239,6 +245,7 @@ function Workspace() {
       "planner",
       "backlog",
       "projects",
+      "production",
       "team",
       "mail",
       "bitrix",
@@ -346,6 +353,12 @@ function Workspace() {
     state.settings.modules.mail,
     state.mailStats?.revision,
   ]);
+  if (current === "production")
+    return (
+      <Suspense fallback={<div className="app-loading">Открываем производство…</div>}>
+        <Production key={String(state.settings.demo)} />
+      </Suspense>
+    );
   const navName = (id: string, name: string) =>
     !workspaceAccess(state).teamRead
       ? { backlog: "Мои задачи", reports: "Мои отчёты" }[id] || name
@@ -511,6 +524,7 @@ function Workspace() {
                   "dashboard",
                   "planner",
                   "projects",
+                  "production",
                   "backlog",
                   "team",
                   "reports",

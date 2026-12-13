@@ -18,6 +18,7 @@ import {
   ShieldCheck,
   ChevronRight,
   FolderKanban,
+  Factory,
 } from "lucide-react";
 import { useData } from "../../app/store";
 import { api } from "../../shared/api";
@@ -30,6 +31,12 @@ import { CalendarReminderSettings } from "../../app/calendar-reminders";
 import { RoleSettings } from "./RoleSettings";
 import { WorkRulesSettings } from "./WorkRulesSettings";
 const modules = [
+  {
+    id: "production",
+    name: "Производство",
+    description: "Устройства, склад, план сборки и отгрузки",
+    icon: Factory,
+  },
   {
     id: "projects",
     name: "Проекты",
@@ -77,6 +84,7 @@ export function Settings({ integrations }: { integrations: () => void }) {
   const { state, act } = useData();
   const [form, setFormValue] = useState<Config>({
     ...state.settings,
+    modules: { production: true, ...state.settings.modules },
     email: state.mailConnection?.email || state.settings.email,
   });
   const [busy, setBusy] = useState(false);
@@ -92,6 +100,7 @@ export function Settings({ integrations }: { integrations: () => void }) {
       setFormValue((current) =>
         unchanged(current, {
           ...state.settings,
+          modules: { production: true, ...state.settings.modules },
           email: state.mailConnection?.email || state.settings.email,
         }),
       );

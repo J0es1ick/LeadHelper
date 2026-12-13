@@ -3,6 +3,7 @@ export type Page =
   | "planner"
   | "backlog"
   | "projects"
+  | "production"
   | "team"
   | "mail"
   | "notes"
