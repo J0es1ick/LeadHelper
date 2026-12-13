@@ -1,8 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { endpoint } from "../../shared/api";
 import { poll } from "../../shared/live";
-import type { RemotePage } from "../../shared/types";
-import { bitrixPage, DialogCache } from "./bitrix-cache";
+import { DialogCache } from "./bitrix-cache";
 import {
   historyData,
   historyPage,
@@ -36,7 +34,7 @@ export function useDialogHistory(
 ) {
   const [history, setHistory] = useState(() =>
     initialHistory(
-      historyPage(cache.get(account, dialog, "") || { items: [] }),
+      cache.get(account, dialog, "") || historyPage({ items: [] }),
     ),
   );
   const current = useRef(history);
@@ -45,7 +43,6 @@ export function useDialogHistory(
   const anchor = useRef<Anchor>("bottom");
   const [loading, setLoading] = useState(!history.first.items.length);
   const [verified, setVerified] = useState(false);
-  const confirmed = useRef(false);
   const [error, setError] = useState("");
   const [edgeError, setEdgeError] = useState("");
   const [edge, setEdge] = useState<"older" | "newer" | "">("");
@@ -97,45 +94,27 @@ export function useDialogHistory(
     };
   }, []);
 
-  function validate(page: RemotePage, cursor = "") {
-    if (account && page.accountId !== account)
-      throw new Error(
-        "Учётная запись Битрикса изменилась. Обновите список чатов.",
-      );
-    return historyPage(page, cursor);
-  }
-  function path(cursor: string) {
-    return (
-      "/workspace/bitrix?kind=messages&id=" +
-      endpoint(dialog) +
-      "&cursor=" +
-      endpoint(cursor)
-    );
-  }
   useEffect(() => {
     const abort = new AbortController();
     async function load() {
       try {
-        const raw = await bitrixPage(path(""), abort.signal);
+        const value = await cache.load(account, dialog, "", abort.signal);
         if (abort.signal.aborted) return;
-        const value = validate(raw);
-        cache.put(account, dialog, "", value);
         const previous = current.current;
         const changed =
           JSON.stringify(previous.first) !== JSON.stringify(value);
         if (
           !edgeLock.current &&
-          (!confirmed.current ||
+          (!previous.first.items.length ||
             wantLatest.current ||
             (bottom.current && !previous.newer.length))
         ) {
-          if (!confirmed.current || wantLatest.current || changed)
+          if (wantLatest.current || changed)
             publish(initialHistory(value), true);
           wantLatest.current = false;
           setFresh(false);
         } else
           setFresh(previous.first.items.at(-1)?.id !== value.items.at(-1)?.id);
-        confirmed.current = true;
         setVerified(true);
         setLoading(false);
         setError("");
@@ -151,8 +130,18 @@ export function useDialogHistory(
     return () => abort.abort();
   }, [account, dialog, cache, refresh, reload]);
 
+  // Keep the next scroll boundary ready even beyond the initial unread window.
+  useEffect(() => {
+    const cursor = data.next;
+    if (!verified || !account || !cursor || cache.get(account, dialog, cursor)) return;
+    const abort = new AbortController();
+    if (!document.hidden && navigator.onLine !== false)
+      void cache.load(account, dialog, cursor, abort.signal).catch(() => {});
+    return () => abort.abort();
+  }, [verified, account, dialog, cache, data.next]);
+
   async function loadEdge(direction: "older" | "newer") {
-    if (edgeLock.current || !confirmed.current || wantLatest.current) return;
+    if (edgeLock.current || wantLatest.current) return;
     const previous = current.current;
     const cursor =
       direction === "older"
@@ -173,12 +162,8 @@ export function useDialogHistory(
         direction === "newer" && cursor === ""
           ? previous.first
           : cache.get(account, dialog, cursor);
-      const value = validate(
-        cached || (await bitrixPage(path(cursor), abort.signal)),
-        cursor,
-      );
+      const value = cached || await cache.load(account, dialog, cursor, abort.signal);
       if (abort.signal.aborted || !alive.current) return;
-      cache.put(account, dialog, cursor, value);
       publish(
         direction === "older"
           ? olderHistory(previous, value)
@@ -203,6 +188,8 @@ export function useDialogHistory(
     setEdgeError("");
     wantLatest.current = true;
     bottom.current = true;
+    const cached = cache.get(account, dialog, "");
+    if (cached) publish(initialHistory(cached), true);
     setReload((n) => n + 1);
   }
   function onScroll() {
@@ -210,7 +197,7 @@ export function useDialogHistory(
     if (!root) return;
     const distance = root.scrollHeight - root.scrollTop - root.clientHeight;
     bottom.current = distance < 90 && !current.current.newer.length;
-    if (edgeLock.current || edgeError || error || !confirmed.current || loading)
+    if (edgeLock.current || edgeError || error || loading)
       return;
     if (root.scrollTop < 140 && current.current.pages.at(-1)!.data.next)
       void loadEdge("older");

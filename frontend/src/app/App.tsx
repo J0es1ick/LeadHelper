@@ -50,7 +50,7 @@ import { Notifications, useDesktopNotifications } from "./notifications";
 import { groupNotifications } from "./notification-groups";
 import { useCalendarReminders } from "./calendar-reminders";
 import { activeCalendarNotices, calendarNotices } from "./reminder-store";
-import { BitrixWorkspace } from "../features/integrations/BitrixWorkspace";
+import { BitrixWorkspace, useRecentBitrixDialogs } from "../features/integrations/BitrixWorkspace";
 import { RemoteWorkspace } from "../features/integrations/RemoteWorkspace";
 import { UpdateNotice } from "./UpdateNotice";
 import { useDebounced, useTaskPage } from "../shared/taskPages";
@@ -249,6 +249,8 @@ function Workspace() {
       "settings",
     ].includes(page) && enabled(page);
   const current = valid ? page : "dashboard";
+  const dialogs = useRecentBitrixDialogs(current === "bitrix",
+    !state.settings.demo && enabled("bitrix"), state.bitrixCounters?.accountId || "");
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "instant" });
   }, [current]);
@@ -698,7 +700,7 @@ function Workspace() {
           {current === "projects" && <Projects focusId={focusId} />}{" "}
           {current === "mail" && <Mail focusId={focusId} />}{" "}
           {current === "bitrix" && (
-            <BitrixWorkspace focusId={focusId} focusRequest={focusRequest} />
+            <BitrixWorkspace focusId={focusId} focusRequest={focusRequest} dialogs={dialogs} />
           )}
           {current === "confluence" && (
             <RemoteWorkspace

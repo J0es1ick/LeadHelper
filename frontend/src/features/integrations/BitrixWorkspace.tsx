@@ -46,7 +46,7 @@ import {
 } from "./bitrix-model";
 import "./bitrix.css";
 import { ChatAttachments } from "./ChatAttachments";
-import { DialogCache, bitrixPage } from "./bitrix-cache";
+import { DialogCache, bitrixPage, warmDialogs } from "./bitrix-cache";
 import { useDialogHistory } from "./use-dialog-history";
 import { ChatCards } from "./ChatCards";
 import { ChatReply, replyDraft, type ReplyDraft } from "./ChatReply";
@@ -67,11 +67,13 @@ function useRemote(
   params: Record<string, string>,
   refresh: number,
   enabled = true,
+  interval = kind === "chats" || kind === "chat-mentions" ? 7000 : kind === "news" ? 15000 : 30000,
+  firstPageOnly = false,
 ) {
   const key = JSON.stringify(params);
   const [position, setPosition] = useState({ key, cursors: [""] });
   const cursors = position.key === key ? position.cursors : [""];
-  const cursor = cursors[cursors.length - 1];
+  const cursor = firstPageOnly ? "" : cursors[cursors.length - 1];
   const requestKey = kind + key + cursor;
   const [data, setData] = useState<RemotePage>({ items: [] });
   const [loading, setLoading] = useState(true);
@@ -114,12 +116,12 @@ function useRemote(
     }
     poll(load, {
       signal: abort.signal,
-      interval: kind === "chats" || kind === "chat-mentions" ? 7000 : kind === "news" ? 15000 : 30000,
+      interval,
     });
     return () => {
       abort.abort();
     };
-  }, [kind, key, cursor, refresh, enabled, retry]);
+  }, [kind, key, cursor, refresh, enabled, retry, interval]);
   return {
     data,
     setData,
@@ -136,6 +138,24 @@ function useRemote(
   };
 }
 type RemoteResult = ReturnType<typeof useRemote>;
+
+export function useRecentBitrixDialogs(onPage: boolean, enabled: boolean, account: string) {
+  const cache = useMemo(() => new DialogCache(), [enabled, account]);
+  const recent = useRemote("chats", {}, 0, enabled && (onPage || !!account),
+    onPage ? 7000 : 30000, !onPage);
+  const latest = useRef(recent.data);
+  useEffect(() => { latest.current = recent.data; }, [recent.data]);
+  const owner = recent.data.accountId;
+  useEffect(() => {
+    if (!enabled || !owner || (account && owner !== account)) return;
+    const abort = new AbortController();
+    poll(() => warmDialogs(cache, latest.current, abort.signal), {
+      signal: abort.signal, interval: onPage ? 7000 : 30000,
+    });
+    return () => abort.abort();
+  }, [enabled, owner, account, cache, onPage]);
+  return { cache, recent };
+}
 function Pages({
   result,
   label = "Страница",
@@ -228,9 +248,11 @@ function shortTime(date?: string) {
 export function BitrixWorkspace({
   focusId = "",
   focusRequest = 0,
+  dialogs,
 }: {
   focusId?: string;
   focusRequest?: number;
+  dialogs: ReturnType<typeof useRecentBitrixDialogs>;
 }) {
   const { state } = useData();
   const [kind, setKind] = useState<Kind>("chats");
@@ -244,7 +266,6 @@ export function BitrixWorkspace({
     {},
   );
   const [uncertain, setUncertain] = useState<Record<string, boolean>>({});
-  const [dialogCache] = useState(() => new DialogCache());
   useEffect(() => {
     if (focusId) {
       setKind("chats");
@@ -270,7 +291,7 @@ export function BitrixWorkspace({
           <h1>Битрикс24</h1>
           <p>Разговоры, люди и события вашей команды.</p>
         </div>
-        <button className="button" onClick={() => setRefresh((n) => n + 1)}>
+        <button className="button" onClick={() => { setRefresh((n) => n + 1); if (kind === "chats") dialogs.recent.retry(); }}>
           <RefreshCw size={16} />
           Обновить
         </button>
@@ -301,7 +322,8 @@ export function BitrixWorkspace({
         <>
           {kind === "chats" && (
             <Chats
-              cache={dialogCache}
+              cache={dialogs.cache}
+              recent={dialogs.recent}
               refresh={refresh}
               selected={chat}
               select={setChat}
@@ -344,6 +366,7 @@ export function BitrixWorkspace({
 }
 function Chats({
   cache,
+  recent,
   refresh,
   selected,
   select,
@@ -359,6 +382,7 @@ function Chats({
   setUncertain,
 }: {
   cache: DialogCache;
+  recent: RemoteResult;
   refresh: number;
   selected: RemoteItem | null;
   select: (v: RemoteItem | null) => void;
@@ -375,7 +399,6 @@ function Chats({
 }) {
   const [filter, setFilter] = useState("");
   const term = useTerm(filter);
-  const recent = useRemote("chats", {}, refresh);
   const mentions = useRemote("chat-mentions", {}, refresh);
   const readMentions = useRef(new Map<string, Set<string>>());
   const found = useRemote(
@@ -994,7 +1017,7 @@ function ChatDialog({
             </button>
           </div>
         )}
-        {!loading && verified && !!data.items.length && (
+        {!loading && !!data.items.length && (
           <div className="bx-history-edge">
             {data.next ? (
               <button
