@@ -125,7 +125,8 @@ func main() {
 		slog.Error("mail format upgrade failed", "error", err)
 		os.Exit(1)
 	}
-	server := &http.Server{Addr: env("HTTP_ADDR", "127.0.0.1:8090"), Handler: httpapi.New(service, env("STATIC_DIR", "../frontend/dist")), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 30 * time.Second, WriteTimeout: 120 * time.Second, IdleTimeout: 60 * time.Second, MaxHeaderBytes: 1 << 20}
+	sharing := httpapi.LoadProductionSharing(filepath.Join(filepath.Dir(dataFile), "production-sharing.json"))
+	server := &http.Server{Addr: env("HTTP_ADDR", "127.0.0.1:8090"), Handler: httpapi.NewWithProduction(service, env("STATIC_DIR", "../frontend/dist"), sharing), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 30 * time.Second, WriteTimeout: 120 * time.Second, IdleTimeout: 60 * time.Second, MaxHeaderBytes: 1 << 20}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	contexts, err := httpapi.NewPersonalContexts(ctx, filepath.Dir(dataFile), server.Handler, personalContextFactory(env("STATIC_DIR", "../frontend/dist")))
@@ -135,6 +136,9 @@ func main() {
 	}
 	defer contexts.Close()
 	server.Handler = contexts.Handler()
+	if team := sharing.Start(ctx, service); team != nil {
+		defer team.Close()
+	}
 	interval, err := time.ParseDuration(env("MAIL_SYNC_INTERVAL", "20s"))
 	if err != nil || interval < 10*time.Second {
 		slog.Error("MAIL_SYNC_INTERVAL must be at least 10s")

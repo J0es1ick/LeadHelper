@@ -22,14 +22,21 @@ import (
 )
 
 type API struct {
-	s           *application.Service
-	static      string
-	remoteFiles *remoteFileCache
+	s                 *application.Service
+	productionSharing *ProductionSharing
+	static            string
+	remoteFiles       *remoteFileCache
 }
 
 func New(s *application.Service, static string) http.Handler {
-	a := &API{s: s, static: static, remoteFiles: &remoteFileCache{files: map[string]remoteFile{}, slots: make(chan struct{}, 2)}}
+	return NewWithProduction(s, static, nil)
+}
+
+func NewWithProduction(s *application.Service, static string, sharing *ProductionSharing) http.Handler {
+	a := &API{s: s, static: static, productionSharing: sharing, remoteFiles: &remoteFileCache{files: map[string]remoteFile{}, slots: make(chan struct{}, 2)}}
 	mux := http.NewServeMux()
+	mux.HandleFunc("GET /api/production", a.production)
+	mux.HandleFunc("POST /api/production", a.production)
 	mux.HandleFunc("GET /api/health", func(w http.ResponseWriter, r *http.Request) {
 		send(w, 200, map[string]string{"status": "ok", "version": "0.2.14", "frontendBuild": frontendBuild(static), "chatReplies": "1", "chatForwards": "1", "chatUnread": "1", "chatHistory": "2", "chatSearch": "2"})
 	})
@@ -477,7 +484,7 @@ func (a *API) protect(next http.Handler) http.Handler {
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		w.Header().Set("Referrer-Policy", "no-referrer")
 		w.Header().Set("X-Frame-Options", "DENY")
-		w.Header().Set("Content-Security-Policy", "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: http:; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'")
+		w.Header().Set("Content-Security-Policy", "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: http:; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'")
 		if strings.HasPrefix(r.URL.Path, "/api/") {
 			w.Header().Set("Cache-Control", "no-store")
 		}
